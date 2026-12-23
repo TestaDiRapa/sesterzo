@@ -9,6 +9,8 @@ services:
             MONGO_INITDB_ROOT_USERNAME: ${MONGODB_ADMIN_USR}
             MONGO_INITDB_ROOT_PASSWORD: ${MONGODB_ADMIN_PWD}
             MONGO_INITDB_DATABASE: sesterzo
+            MONGODB_APP_USR: ${MONGODB_APP_USR}
+            MONGODB_APP_PWD: ${MONGODB_APP_PWD}
         logging:
             driver: "json-file"
             options:
@@ -19,6 +21,7 @@ services:
         volumes:
             - ${MONGODB_FOLDER}/seed/data/key.key:/data/key.key
             - ${MONGODB_FOLDER}/db:/data/db
+            - ./mongoinit:/docker-entrypoint-initdb.d:ro
         healthcheck:
             test: mongosh --quiet --eval "db.adminCommand('ping')"
             interval: 15s
@@ -60,8 +63,8 @@ services:
             MONGODB_DATABASE: sesterzo
             MONGODB_IP: mongodb
             MONGODB_PORT: 27017
-            MONGODB_USERNAME: ${MONGODB_ADMIN_USR}
-            MONGODB_PASSWORD: ${MONGODB_ADMIN_PWD}
+            MONGODB_USERNAME: ${MONGODB_APP_USR}
+            MONGODB_PASSWORD: ${MONGODB_APP_PWD}
             SESTERZO_URL: "https://sesterzo.eu"
             HERMES_URL: "http://hermes:8081"
             REGISTRATION_TEMPLATE_ID: "authentication_email"

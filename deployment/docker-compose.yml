@@ -20,7 +20,7 @@ services:
             - ${MONGODB_FOLDER}/seed/data/key.key:/data/key.key
             - ${MONGODB_FOLDER}/db:/data/db
         healthcheck:
-            test: mongosh --username ${MONGODB_ADMIN_USR} --password ${MONGODB_ADMIN_PWD} --authenticationDatabase admin
+            test: mongosh --quiet --eval "db.adminCommand('ping')"
             interval: 15s
             timeout: 5s
             retries: 5

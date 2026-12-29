@@ -12,6 +12,7 @@
     <string name="change_backend_modal_server_address">Server address</string>
     <string name="change_backend_modal_invalid_address">Invalid address</string>
     <string name="change_backend_modal_confirm_choice">Use this server</string>
+    <string name="change_backend_modal_placeholder">my.sesterzo.example.com</string>
 
     <!--  Budget page  -->
     <string name="now">NOW</string>

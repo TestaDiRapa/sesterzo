@@ -56,7 +56,7 @@ fun RegistrationScreen(
 ) {
 	var email by remember { mutableStateOf(FormValue(validator = EmailValidator)) }
 	var name by remember { mutableStateOf(FormValue(validator = defaultNameValidator,)) }
-	var logsOptIn by remember { mutableStateOf(true) }
+	var logsOptIn by remember { mutableStateOf(false) }
 	var ott by remember { mutableStateOf(FormValue(validator = OttValidator)) }
 	val captchaProgress by captchaProgressState.collectAsState()
 	Scaffold { innerPadding ->

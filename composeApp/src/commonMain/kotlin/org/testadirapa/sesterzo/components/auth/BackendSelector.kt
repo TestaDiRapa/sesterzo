@@ -40,9 +40,19 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.jetbrains.compose.resources.stringResource
 import org.testadirapa.sesterzo.BuildKonfig
 import org.testadirapa.sesterzo.components.input.FormButton
 import org.testadirapa.sesterzo.styles.colors.components.outlinedTextFieldColors
+import sesterzo.composeapp.generated.resources.Res
+import sesterzo.composeapp.generated.resources.change_backend_modal_confirm_choice
+import sesterzo.composeapp.generated.resources.change_backend_modal_custom_deployment
+import sesterzo.composeapp.generated.resources.change_backend_modal_invalid_address
+import sesterzo.composeapp.generated.resources.change_backend_modal_server_address
+import sesterzo.composeapp.generated.resources.change_backend_modal_subtitle
+import sesterzo.composeapp.generated.resources.change_backend_modal_title
+import sesterzo.composeapp.generated.resources.change_current_backend
+import sesterzo.composeapp.generated.resources.current_backend
 
 private fun String.formatBackendUrl() =
 	removePrefix("https://")
@@ -87,7 +97,7 @@ fun BackendSelector(
 		verticalAlignment = Alignment.CenterVertically,
 	) {
 		Text(
-			text = "Server:",
+			text = stringResource(Res.string.current_backend),
 			style = MaterialTheme.typography.bodyMedium,
 			color = colorScheme.onSurfaceVariant,
 		)
@@ -101,7 +111,7 @@ fun BackendSelector(
 			modifier = Modifier.weight(1f, fill = false),
 		)
 		Text(
-			text = "Change",
+			text = stringResource(Res.string.change_current_backend),
 			style = MaterialTheme.typography.bodyMedium,
 			fontWeight = FontWeight.Bold,
 			color = colorScheme.onPrimaryContainer,
@@ -146,12 +156,12 @@ private fun ChooseServerModal(
 	) {
 		Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
 			Text(
-				text = "SERVER",
+				text = stringResource(Res.string.change_backend_modal_title),
 				style = MaterialTheme.typography.labelSmall,
 				color = colorScheme.onSurfaceVariant,
 			)
 			Text(
-				text = "Choose a server",
+				text = stringResource(Res.string.change_backend_modal_subtitle),
 				fontSize = 17.sp,
 				lineHeight = 22.sp,
 				fontWeight = FontWeight.SemiBold,
@@ -169,7 +179,7 @@ private fun ChooseServerModal(
 				onClick = { useOwnServer = false },
 			)
 			ServerOption(
-				title = "Your own server",
+				title = stringResource(Res.string.change_backend_modal_custom_deployment),
 				selected = useOwnServer,
 				onClick = { useOwnServer = true },
 			)
@@ -178,17 +188,17 @@ private fun ChooseServerModal(
 		if (useOwnServer) {
 			Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
 				Text(
-					text = "Server address",
+					text = stringResource(Res.string.change_backend_modal_server_address),
 					style = MaterialTheme.typography.titleMedium,
 					color = colorScheme.onSurfaceVariant,
 				)
 				OutlinedTextField(
 					value = address,
 					onValueChange = { address = it },
-					placeholder = { Text("budget.example.com") },
+					placeholder = { Text(stringResource(Res.string.change_backend_modal_placeholder)) },
 					isError = showError,
 					supportingText = if (showError) {
-						{ Text("Invalid address", color = colorScheme.error) }
+						{ Text(stringResource(Res.string.change_backend_modal_invalid_address), color = colorScheme.error) }
 					} else null,
 					singleLine = true,
 					keyboardOptions = KeyboardOptions(
@@ -207,7 +217,7 @@ private fun ChooseServerModal(
 				onConfirm(if (useOwnServer) address.formatUrlForStorage() else BuildKonfig.apiUrl)
 				onDismiss()
 			},
-			text = "Use this server",
+			text = stringResource(Res.string.change_backend_modal_confirm_choice),
 			enabled = !useOwnServer || isAddressValid,
 		)
 	}

@@ -81,15 +81,15 @@ fun BudgetComponent(
 		enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
 	)
 	var displayMode by remember { mutableStateOf(DisplayMode.Expenses) }
+	val incomeSources = entries
+		.filter { (val deleted, val type) -> !deleted && type == Entry.EntryType.Income }
+		.groupBy { it.label }
+		.mapValues { [_, v] -> v.sumOf { it.amount } }
 	Column(
 		modifier = Modifier.padding(scaffoldPadding).verticalScroll(rememberScrollState()),
 	) {
 		Spacer(modifier = Modifier.height(16.dp))
 		val budgetReference = budget.budget.toReference()
-		val incomeSources = entries
-			.filter { (val deleted, val type) -> !deleted && type == Entry.EntryType.Income }
-			.groupBy { it.label }
-			.mapValues { [_, v] -> v.sumOf { it.amount } }
 		BudgetSummaryStatsCard(
 			month = budgetReference.month,
 			daysLeft = budgetReference.daysToEndOfValidity(),
@@ -175,6 +175,7 @@ fun BudgetComponent(
 				},
 				type = stringResource(Res.string.main_page_template_form_subtitle),
 				budget = budget,
+				incomeSources = incomeSources,
 				mode = displayMode,
 				loadingState = budgetLoadingState,
 				onSourceUpdate = { [budget, template, type], updatedAmounts, _ ->

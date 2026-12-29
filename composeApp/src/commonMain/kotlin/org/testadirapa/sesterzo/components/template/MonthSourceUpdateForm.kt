@@ -40,6 +40,7 @@ fun MonthSourceUpdateForm(
 	type: String,
 	entriesColor: Color,
 	budget: BudgetViewModel.BudgetWithTemplates,
+	incomeSources: Map<String, Amount>,
 	mode: DisplayMode,
 	loadingState: Boolean,
 	onSourceUpdate: (entity: MonthData, updatedAmounts: Map<String, Amount>, updatedCurrentBudget: Boolean) -> Unit,
@@ -62,7 +63,7 @@ fun MonthSourceUpdateForm(
 			DisplayMode.Savings -> (budget.expensesTemplate.elements + budget.budget.fixedExpenses).values.sum()
 			DisplayMode.Expenses -> null
 		},
-		incomeAmount = (budget.incomeTemplate.elements + budget.budget.income).values.sum(),
+		incomeAmount = (budget.incomeTemplate.elements + budget.budget.income + incomeSources).values.sum(),
 		sources = templateSources + budgetSources,
 		entity = when(mode) {
 			DisplayMode.Expenses -> Triple(budget.budget, budget.expensesTemplate, mode.entryType)

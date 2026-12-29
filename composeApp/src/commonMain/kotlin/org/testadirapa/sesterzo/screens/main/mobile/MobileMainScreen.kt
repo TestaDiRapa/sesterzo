@@ -1,6 +1,7 @@
 package org.testadirapa.sesterzo.screens.main.mobile
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
@@ -68,6 +69,7 @@ fun MobileMainScreen(
 		Column(
 			modifier = Modifier
 				.padding(paddingValues = innerPadding)
+				.consumeWindowInsets(innerPadding)
 				.padding(horizontal = 16.dp)
 				.fillMaxSize()
 		) {

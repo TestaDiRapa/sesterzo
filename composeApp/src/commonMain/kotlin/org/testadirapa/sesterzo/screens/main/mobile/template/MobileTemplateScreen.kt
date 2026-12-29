@@ -49,7 +49,7 @@ fun MobileTemplateScreen(
 		initialValue = SheetValue.Hidden,
 		enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
 	)
-	var templateToUpdate by remember { mutableStateOf<Pair<String, DecryptedBudgetElement>?>(null) }
+	var templateToUpdate by remember(space.id) { mutableStateOf<Pair<String, DecryptedBudgetElement>?>(null) }
 
 	Column {
 		templatesOrNull.value?.let { (val expensesTemplate, val savingsTemplate, val incomesTemplate) ->
@@ -80,10 +80,18 @@ fun MobileTemplateScreen(
 			containerColor = colorScheme.surface,
 		) {
 			templateToUpdate?.let { [title, template] ->
+				val templates = templatesOrNull.value
 				SourceUpdateForm(
 					title = title,
 					type = stringResource(Res.string.add_source_type_template),
 					entriesColor = budgetElementTypeColor(template.type),
+					// The amount of the template being edited is null: the form computes it from the current values.
+					savingsAmount = templates?.savingsTemplate?.elements?.values?.sum()
+						.takeIf { template.type != BudgetElement.BudgetElementType.Savings },
+					expensesAmount = templates?.expensesTemplate?.elements?.values?.sum()
+						.takeIf { template.type != BudgetElement.BudgetElementType.FixedExpenses },
+					incomeAmount = templates?.incomesTemplate?.elements?.values?.sum()
+						.takeIf { template.type != BudgetElement.BudgetElementType.Income },
 					sources = template.elements,
 					entity = template,
 					loadingState = loadingState.value,

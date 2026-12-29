@@ -175,6 +175,17 @@ fun DesktopBudgetEntryScreen(
 						Entry.EntryType.Income -> throw UnsupportedOperationException("Cannot edit income template")
 					},
 					type = stringResource(Res.string.main_page_template_form_subtitle),
+					incomeAmount = (budget.incomeTemplate.elements + budget.budget.income).values.sum(),
+					savingsAmount = when(type) {
+						Entry.EntryType.Expense  -> (budget.savingsTemplate.elements + budget.budget.savings).values.sum()
+						Entry.EntryType.Saving -> null
+						Entry.EntryType.Income -> throw UnsupportedOperationException("Cannot edit income template")
+					},
+					expensesAmount = when (type) {
+						Entry.EntryType.Expense  -> null
+						Entry.EntryType.Saving -> (budget.expensesTemplate.elements + budget.budget.fixedExpenses).values.sum()
+						Entry.EntryType.Income -> throw UnsupportedOperationException("Cannot edit income template")
+					},
 					sources = when (type) {
 						Entry.EntryType.Expense  -> budget.expensesTemplate.elements + budget.budget.fixedExpenses
 						Entry.EntryType.Saving -> budget.savingsTemplate.elements + budget.budget.savings

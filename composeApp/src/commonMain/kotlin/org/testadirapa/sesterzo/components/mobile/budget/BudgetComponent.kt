@@ -167,6 +167,15 @@ fun BudgetComponent(
 					DisplayMode.Expenses -> LocalFinanceColors.current.spent
 					DisplayMode.Savings -> LocalFinanceColors.current.saved
 				},
+				incomeAmount = (budget.incomeTemplate.elements + budget.budget.income).values.sum(),
+				savingsAmount = when(displayMode) {
+					DisplayMode.Expenses -> (budget.savingsTemplate.elements + budget.budget.savings).values.sum()
+					DisplayMode.Savings -> null
+				},
+				expensesAmount = when(displayMode) {
+					DisplayMode.Savings -> (budget.expensesTemplate.elements + budget.budget.fixedExpenses).values.sum()
+					DisplayMode.Expenses -> null
+				},
 				type = stringResource(Res.string.main_page_template_form_subtitle),
 				sources = when(displayMode) {
 					DisplayMode.Expenses -> budget.expensesTemplate.elements + budget.budget.fixedExpenses

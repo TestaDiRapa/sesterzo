@@ -41,7 +41,7 @@ fun DesktopTemplateScreen(
 	val viewModel = viewModel(key = space.id) {
 		TemplateScreenViewModel(space = space, errorHandler = onError)
 	}
-	var templateToUpdate by remember { mutableStateOf<Pair<String, DecryptedBudgetElement>?>(null) }
+	var templateToUpdate by remember(space.id) { mutableStateOf<Pair<String, DecryptedBudgetElement>?>(null) }
 	val templatesOrNull = viewModel.templatesStates.collectAsState()
 	val loadingState = viewModel.loadingState.collectAsState()
 	DesktopTopBarScaffold(
@@ -94,6 +94,13 @@ fun DesktopTemplateScreen(
 						title = title,
 						type = stringResource(Res.string.add_source_type_template),
 						entriesColor = budgetElementTypeColor(template.type),
+						// The amount of the template being edited is null: the form computes it from the current values.
+						savingsAmount = templates?.savingsTemplate?.elements?.values?.sum()
+							.takeIf { template.type != BudgetElement.BudgetElementType.Savings },
+						expensesAmount = templates?.expensesTemplate?.elements?.values?.sum()
+							.takeIf { template.type != BudgetElement.BudgetElementType.FixedExpenses },
+						incomeAmount = templates?.incomesTemplate?.elements?.values?.sum()
+							.takeIf { template.type != BudgetElement.BudgetElementType.Income },
 						sources = template.elements,
 						entity = template,
 						loadingState = loadingState.value,

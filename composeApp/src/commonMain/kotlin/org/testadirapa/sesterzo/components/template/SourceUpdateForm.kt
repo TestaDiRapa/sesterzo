@@ -44,7 +44,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import org.testadirapa.sesterzo.AppCtx
+import org.testadirapa.sesterzo.components.budget.BudgetDistribution
 import org.testadirapa.sesterzo.components.input.AmountField
 import org.testadirapa.sesterzo.components.input.FormButton
 import org.testadirapa.sesterzo.components.input.Switch
@@ -53,7 +53,6 @@ import org.testadirapa.sesterzo.components.ui.ModalTitle
 import org.testadirapa.sesterzo.model.Amount
 import org.testadirapa.sesterzo.models.FormValue
 import org.testadirapa.sesterzo.models.Optional
-import org.testadirapa.sesterzo.styles.typography.amountTextStyleLarge
 import org.testadirapa.sesterzo.styles.typography.amountTextStyleMedium
 import org.testadirapa.sesterzo.validators.NonNegativeValidator
 import org.testadirapa.sesterzo.validators.defaultNameValidator
@@ -73,6 +72,9 @@ fun <T> SourceUpdateForm(
 	title: String,
 	type: String,
 	entriesColor: Color,
+	savingsAmount: Amount?,
+	expensesAmount: Amount?,
+	incomeAmount: Amount?,
 	sources: Map<String, Amount>,
 	entity: T,
 	loadingState: Boolean,
@@ -100,11 +102,7 @@ fun <T> SourceUpdateForm(
 			.verticalScroll(rememberScrollState())
 			.padding(horizontal = 16.dp, vertical = 8.dp)
 	) {
-		FormHeader(
-			title = title,
-			type = type,
-			total = updatedSources.mapNotNull { [_, value] -> value.takeIf { it.isValid } }.sumOf { it.validValue }
-		)
+		FormHeader(title = title, type = type)
 		TextField(
 			value = currentSearch,
 			onValueChange = { currentSearch = if (it.isEmpty()) emptySearch() else currentSearch.update(it) },
@@ -176,6 +174,14 @@ fun <T> SourceUpdateForm(
 			}
 		}
 		Spacer(modifier = Modifier.height(16.dp))
+		HorizontalDivider(color = colorScheme.outline)
+		Spacer(modifier = Modifier.height(16.dp))
+		val total = updatedSources.mapNotNull { [_, value] -> value.takeIf { it.isValid } }.sumOf { it.validValue }
+		BudgetDistribution(
+			income = incomeAmount ?: total,
+			expenses = expensesAmount ?: total,
+			savings = savingsAmount ?: total,
+		)
 		HorizontalDivider(color = colorScheme.outline)
 		if (showUpdateCurrentBudgetSwitch) {
 			Row(
@@ -332,7 +338,6 @@ private fun CancelButton(
 private fun FormHeader(
 	title: String,
 	type: String,
-	total: Amount
 ) {
 	Row(
 		modifier = Modifier
@@ -345,11 +350,6 @@ private fun FormHeader(
 			subtitleSpec = type,
 			title = title,
 			modifier = Modifier.weight(1f),
-		)
-		Text(
-			text = AppCtx.currency.writer(total),
-			color = colorScheme.onSurface,
-			style = amountTextStyleLarge()
 		)
 	}
 }

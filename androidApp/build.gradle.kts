@@ -13,6 +13,15 @@ val localProps = Properties().apply {
 fun signingProp(key: String, env: String): String? =
 	localProps.getProperty(key) ?: System.getenv(env)
 
+// The release workflow passes the release tag as -PreleaseVersion; other builds use the default.
+val releaseVersion = providers.gradleProperty("releaseVersion").getOrElse("1.0.0").removePrefix("v")
+
+// 1.2.3 -> 10203. Minor and patch are capped at 99 so that a newer version always gets a higher code.
+val releaseVersionCode = Regex("""(\d+)\.(\d{1,2})\.(\d{1,2})(-.+)?""").matchEntire(releaseVersion)
+	?.destructured
+	?.let { (major, minor, patch) -> major.toInt() * 10_000 + minor.toInt() * 100 + patch.toInt() }
+	?: error("Invalid version '$releaseVersion': expected major.minor.patch, with minor and patch up to 99")
+
 plugins {
 	alias(libs.plugins.androidApplication)
 	alias(libs.plugins.composeMultiplatform)
@@ -41,8 +50,8 @@ android {
 		applicationId = "org.testadirapa.sesterzo"
 		minSdk = libs.versions.android.minSdk.get().toInt()
 		targetSdk = libs.versions.android.targetSdk.get().toInt()
-		versionCode = 1
-		versionName = "1.0.0"
+		versionCode = releaseVersionCode
+		versionName = releaseVersion
 	}
 	packaging {
 		resources {

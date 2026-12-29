@@ -14,7 +14,7 @@ No data whatsoever about the user are collected.
 
 You can use it for free:
 - on the web: https://sesterzo.eu
-- on Android (soon, hopefully)
+- on Android: download in the release
 
 ### Roadmap
 [ ] Allow for multiple people to use the same budget.

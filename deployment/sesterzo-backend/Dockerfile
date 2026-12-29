@@ -1,4 +1,5 @@
-FROM gradle:9.6.1-jdk25-corretto AS build
+# The jar is platform-independent, so build it natively even when targeting another platform.
+FROM --platform=$BUILDPLATFORM gradle:9.6.1-jdk25-corretto AS build
 COPY --chown=gradle:gradle . /home/gradle/src
 WORKDIR /home/gradle/src
 # Needed to build even if not used by the backend

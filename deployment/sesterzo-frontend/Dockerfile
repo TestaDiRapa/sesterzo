@@ -1,4 +1,5 @@
-FROM gradle:9.6.1-jdk26-corretto AS build
+# The JS bundle is platform-independent, so build it natively even when targeting another platform.
+FROM --platform=$BUILDPLATFORM gradle:9.6.1-jdk26-corretto AS build
 COPY --chown=gradle:gradle . /home/gradle/src
 WORKDIR /home/gradle/src
 # Provide the build-time properties normally read from local.properties.

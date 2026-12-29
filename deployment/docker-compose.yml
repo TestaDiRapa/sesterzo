@@ -2,27 +2,28 @@ name: sesterzo
 
 services:
     mongodb:
-        image: mongo:8.2
+        image: mongo:8.3.17
         restart: always
         command: [--auth, --replSet, repl0, --bind_ip_all, "--keyFile", "/data/key.key"]
         environment:
             MONGO_INITDB_ROOT_USERNAME: ${MONGODB_ADMIN_USR}
             MONGO_INITDB_ROOT_PASSWORD: ${MONGODB_ADMIN_PWD}
             MONGO_INITDB_DATABASE: sesterzo
+            MONGODB_APP_USR: ${MONGODB_APP_USR}
+            MONGODB_APP_PWD: ${MONGODB_APP_PWD}
         logging:
             driver: "json-file"
             options:
                 max-file: 5
                 max-size: 15m
-        ports:
-            - "27018:27017"
         networks:
             - mongo-network
         volumes:
             - ${MONGODB_FOLDER}/seed/data/key.key:/data/key.key
             - ${MONGODB_FOLDER}/db:/data/db
+            - ./mongoinit:/docker-entrypoint-initdb.d:ro
         healthcheck:
-            test: mongosh --username ${MONGODB_ADMIN_USR} --password ${MONGODB_ADMIN_PWD} --authenticationDatabase admin
+            test: mongosh --quiet --eval "db.adminCommand('ping')"
             interval: 15s
             timeout: 5s
             retries: 5
@@ -32,8 +33,6 @@ services:
         restart: always
         networks:
             - mongo-network
-        ports:
-            - "8084:8081"
         volumes:
             - ${HERMES_FOLDER}/forms:/hermes/config/forms
             - ${HERMES_FOLDER}/mails:/hermes/config/mails
@@ -64,8 +63,8 @@ services:
             MONGODB_DATABASE: sesterzo
             MONGODB_IP: mongodb
             MONGODB_PORT: 27017
-            MONGODB_USERNAME: ${MONGODB_ADMIN_USR}
-            MONGODB_PASSWORD: ${MONGODB_ADMIN_PWD}
+            MONGODB_USERNAME: ${MONGODB_APP_USR}
+            MONGODB_PASSWORD: ${MONGODB_APP_PWD}
             SESTERZO_URL: "https://sesterzo.eu"
             HERMES_URL: "http://hermes:8081"
             REGISTRATION_TEMPLATE_ID: "authentication_email"
@@ -81,8 +80,7 @@ services:
         restart: always
         networks:
             - mongo-network
-        ports:
-            - "8083:80"
+        ports: ["127.0.0.1:8083:80"]
 
 networks:
     mongo-network:

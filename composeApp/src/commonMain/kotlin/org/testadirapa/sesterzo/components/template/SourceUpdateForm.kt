@@ -76,7 +76,7 @@ fun <T> SourceUpdateForm(
 	onSourceUpdate: (entity: T, updatedAmounts: Map<String, Amount>, updatedCurrentBudget: Boolean) -> Unit,
 	footer: (@Composable (updateCurrentBudget: Boolean, toggle: (Boolean) -> Unit) -> Unit)?,
 	entriesHeader: (@Composable (entries: Map<FormValue<String>, FormValue<Amount>>) -> Unit)?,
-	entriesFilter: (label: String, query: String?) -> Boolean,
+	entriesFilter: (label: String, amount: Amount?, query: String) -> Boolean,
 	onGenerateSubtitle: (@Composable (label: String, value: Amount) -> String)?,
 	warningText: String?,
 ) {
@@ -119,9 +119,10 @@ fun <T> SourceUpdateForm(
 		) {
 			Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
 				val searchedLabel = currentSearch.value.orNull?.trim().orEmpty()
-				val filteredSources = updatedSources.filter { [label, _] ->
-					label.value.orNull.orEmpty().startsWith(prefix = searchedLabel, ignoreCase = true) &&
-						entriesFilter(label.validValue,label.value.orNull)
+				val filteredSources = updatedSources.filter { [label, amount] ->
+					val labelText = label.value.orNull.orEmpty()
+					labelText.startsWith(prefix = searchedLabel, ignoreCase = true) &&
+						entriesFilter(labelText, amount.value.orNull, searchedLabel)
 				}
 				// The searched label is offered as a new row, unless a source with that name already exists.
 				val newSource = currentSearch.update(searchedLabel).takeIf { candidate ->
@@ -261,7 +262,8 @@ private fun SourceRow(
 					.background(color, RoundedCornerShape(5.dp))
 			)
 			Spacer(Modifier.width(8.dp))
-			Column {
+			// The weight must stay on the Column: its height is unbounded, so weighted children would collapse to 0.
+			Column(modifier = Modifier.weight(1f, fill = false)) {
 				Text(
 					text = label,
 					color = colorScheme.onSurface,
@@ -269,16 +271,15 @@ private fun SourceRow(
 					fontWeight = FontWeight.SemiBold,
 					maxLines = 1,
 					overflow = TextOverflow.Ellipsis,
-					modifier = Modifier.weight(1f, fill = false),
 				)
-				if (onGenerateSubtitle != null) {
+				// A newly searched source has no amount yet.
+				if (onGenerateSubtitle != null && value.isValid) {
 					Text(
 						text = onGenerateSubtitle(label, value.validValue),
 						color = colorScheme.onSurface,
 						style = MaterialTheme.typography.bodyLarge,
 						maxLines = 1,
 						overflow = TextOverflow.Ellipsis,
-						modifier = Modifier.weight(1f, fill = false),
 					)
 				}
 			}

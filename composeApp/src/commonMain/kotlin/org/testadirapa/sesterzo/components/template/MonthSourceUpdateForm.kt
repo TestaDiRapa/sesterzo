@@ -45,11 +45,11 @@ fun MonthSourceUpdateForm(
 	onSourceUpdate: (entity: MonthData, updatedAmounts: Map<String, Amount>, updatedCurrentBudget: Boolean) -> Unit,
 	warningText: String? = null,
 ) {
-	print(budget)
 	val [templateSources, budgetSources] = when(mode) {
 		DisplayMode.Expenses -> budget.expensesTemplate.elements to budget.budget.fixedExpenses
 		DisplayMode.Savings -> budget.savingsTemplate.elements to budget.budget.savings
 	}
+	val overriddenLabels = budgetSources.filter { [label, amount] -> templateSources[label] != amount }.keys
 	SourceUpdateForm(
 		title = title,
 		type = type,
@@ -73,9 +73,11 @@ fun MonthSourceUpdateForm(
 		warningText = warningText,
 		footer = null,
 		entriesHeader = { updatedSources ->
-			val updatedSourcesKeys = updatedSources.keys.map { it.validValue }
-			val remainingValue = templateSources.filterKeys {
-				it !in updatedSourcesKeys
+			val updatedAmounts = updatedSources.entries.associate { [label, amount] ->
+				label.value.orNull to amount.value.orNull
+			}
+			val remainingValue = templateSources.filter { [label, amount] ->
+				label !in updatedAmounts || updatedAmounts[label] == amount
 			}.values.sum()
 			Row(
 				modifier = Modifier
@@ -101,13 +103,13 @@ fun MonthSourceUpdateForm(
 				)
 			}
 		},
-		entriesFilter = { label, query ->
-			!query.isNullOrEmpty() || label in budgetSources
+		entriesFilter = { label, amount, query ->
+			query.isNotEmpty() || label in overriddenLabels || templateSources[label] != amount
 		},
 		onGenerateSubtitle = { label, value ->
 			if (label in templateSources) {
 				val difference = value - templateSources.getValue(label)
-				if (value > 0) {
+				if (difference >= 0) {
 					"+ ${AppCtx.currency.writer(difference)}"
 				} else {
 					"- ${AppCtx.currency.writer(-1*difference)}"

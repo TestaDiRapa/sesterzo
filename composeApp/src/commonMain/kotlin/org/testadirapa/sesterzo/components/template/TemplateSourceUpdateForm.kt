@@ -56,7 +56,7 @@ fun TemplateSourceUpdateForm(
 		onSourceUpdate = onSourceUpdate,
 		warningText = warningText,
 		entriesHeader = null,
-		entriesFilter = { _, _ -> true },
+		entriesFilter = { _, _, _ -> true },
 		onGenerateSubtitle = null,
 		footer = { updateCurrentBudget, toggle ->
 			Row(

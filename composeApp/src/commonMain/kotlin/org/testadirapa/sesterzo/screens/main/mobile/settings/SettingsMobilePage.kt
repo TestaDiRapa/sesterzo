@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.ModalBottomSheet
@@ -74,7 +76,9 @@ fun SettingsMobilePage(
 	)
 	var overlayContentType by remember { mutableStateOf<OverlayContentType?>(null) }
 
-	Column {
+	Column(
+		modifier = Modifier.verticalScroll(rememberScrollState()),
+	) {
 		SettingsSection(
 			title = stringResource(Res.string.settings_page_space_settings)
 		) {
@@ -107,7 +111,7 @@ fun SettingsMobilePage(
 					containerColor = colorScheme.surface,
 				) {
 					Column(
-						modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+						modifier = Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
 					) {
 						UserCurrencyUpdateForm(
 							user = user,
@@ -128,7 +132,7 @@ fun SettingsMobilePage(
 					containerColor = colorScheme.surface,
 				) {
 					Column(
-						modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+						modifier = Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
 					) {
 						UserNameUpdateForm(
 							user = user,
@@ -156,7 +160,7 @@ fun SettingsMobilePage(
 			containerColor = colorScheme.surface,
 		) {
 			Column(
-				modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+				modifier = Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
 			) {
 				SpaceCreateOrUpdateForm(
 					isLoading = isLoading.value,

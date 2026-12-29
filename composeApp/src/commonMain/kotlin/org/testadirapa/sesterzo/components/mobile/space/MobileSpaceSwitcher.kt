@@ -4,7 +4,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -55,7 +57,7 @@ fun MobileSpaceSwitcher(
 		dragHandle = { BottomSheetDefaults.DragHandle() },
 		shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
 	) {
-		Column(Modifier.padding(bottom = 28.dp)) {
+		Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 28.dp)) {
 			SpaceSwitcherHeader(
 				count = spaces.size,
 				modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 14.dp),

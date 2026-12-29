@@ -72,12 +72,12 @@ fun UserSettingsSection(
 		HorizontalDivider(color = colorScheme.outline)
 		SettingsRow(
 			label = if (user.sendLogs) {
-					stringResource(Res.string.settings_page_disable_report)
-				} else {
-					stringResource(Res.string.settings_page_disable_report_subtitle)
-				},
-			subtitle = if (user.sendLogs) {
+				stringResource(Res.string.settings_page_disable_report)
+			} else {
 				stringResource(Res.string.settings_page_enable_report)
+			},
+			subtitle = if (user.sendLogs) {
+				stringResource(Res.string.settings_page_disable_report_subtitle)
 			} else {
 				stringResource(Res.string.settings_page_enable_report_subtitle)
 			},

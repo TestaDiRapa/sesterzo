@@ -189,7 +189,7 @@
     <string name="settings_page_recovery_qr_subtitle">To access on another device.</string>
     <string name="settings_page_desktop_title">Update your settings</string>
     <string name="settings_page_enable_report">Enable anonymous error reporting</string>
-    <string name="settings_page_enable_report_subtitle">You are currently NOT ing reports.</string>
+    <string name="settings_page_enable_report_subtitle">You are currently NOT sending reports.</string>
     <string name="settings_page_disable_report">Disable anonymous error reporting</string>
     <string name="settings_page_disable_report_subtitle">You are currently sending reports.</string>
 

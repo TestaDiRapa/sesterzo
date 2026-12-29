@@ -43,7 +43,7 @@ services:
             TEMPLATES_FOLDER: /hermes/config/templates
 
     sesterzo-backend:
-        image: sesterzo-backend:${GIT_COMMIT}
+        image: sesterzo-backend:1.1.0
         build:
             context: ..
             dockerfile: deployment/sesterzo-backend/Dockerfile
@@ -71,7 +71,7 @@ services:
             TOKEN_TEMPLATE_ID: "authentication_email"
 
     sesterzo-frontend:
-        image: sesterzo-frontend:${GIT_COMMIT}
+        image: sesterzo-frontend:1.1.0
         build:
             context: ..
             dockerfile: deployment/sesterzo-frontend/Dockerfile

@@ -2,7 +2,6 @@ package org.testadirapa.sesterzo.components.template
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -36,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -44,9 +44,8 @@ import org.jetbrains.compose.resources.stringResource
 import org.testadirapa.sesterzo.AppCtx
 import org.testadirapa.sesterzo.components.input.AmountField
 import org.testadirapa.sesterzo.components.input.FormButton
-import org.testadirapa.sesterzo.components.input.InlineTextField
 import org.testadirapa.sesterzo.components.input.Switch
-import org.testadirapa.sesterzo.components.text.TextWithIcon
+import org.testadirapa.sesterzo.components.input.TextField
 import org.testadirapa.sesterzo.components.ui.ModalTitle
 import org.testadirapa.sesterzo.model.Amount
 import org.testadirapa.sesterzo.models.FormValue
@@ -56,21 +55,20 @@ import org.testadirapa.sesterzo.styles.typography.amountTextStyleMedium
 import org.testadirapa.sesterzo.validators.NonNegativeValidator
 import org.testadirapa.sesterzo.validators.defaultNameValidator
 import sesterzo.composeapp.generated.resources.Res
+import sesterzo.composeapp.generated.resources.add_entry_form_type_label_invalid_error
 import sesterzo.composeapp.generated.resources.add_source_apply_to_month_subtitle
 import sesterzo.composeapp.generated.resources.add_source_apply_to_month_title
 import sesterzo.composeapp.generated.resources.add_source_edit
 import sesterzo.composeapp.generated.resources.add_source_page_add_new_source
-import sesterzo.composeapp.generated.resources.add_source_page_new_source
-import sesterzo.composeapp.generated.resources.error_multiple_sources_with_same_name
-import sesterzo.composeapp.generated.resources.info
-import sesterzo.composeapp.generated.resources.minus
-import sesterzo.composeapp.generated.resources.plus
+import sesterzo.composeapp.generated.resources.cancel_icon
 import sesterzo.composeapp.generated.resources.update
+import kotlin.collections.forEachIndexed
 
 @Composable
 fun <T> SourceUpdateForm(
 	title: String,
 	type: String,
+	entriesColor: Color,
 	sources: Map<String, Amount>,
 	entity: T,
 	loadingState: Boolean,
@@ -78,11 +76,13 @@ fun <T> SourceUpdateForm(
 	showUpdateCurrentBudgetSwitch: Boolean = true,
 	warningText: String? = null,
 ) {
+	var currentSearch by remember {
+		mutableStateOf(FormValue(value = Optional.Absent, validator = defaultNameValidator))
+	}
 	var updateCurrentBudget by remember { mutableStateOf(true) }
-	val newSource = stringResource(Res.string.add_source_page_new_source)
 	var updatedSources by remember(entity) {
 		mutableStateOf(
-			sources.map { (k, v) ->
+			sources.entries.associateTo(LinkedHashMap()) { [k, v] ->
 				FormValue(
 					value = Optional.Present(k),
 					validator = defaultNameValidator,
@@ -101,7 +101,15 @@ fun <T> SourceUpdateForm(
 		FormHeader(
 			title = title,
 			type = type,
-			total = updatedSources.mapNotNull { (_, value) -> value.takeIf { it.isValid } }.sumOf { it.validValue }
+			total = updatedSources.mapNotNull { [_, value] -> value.takeIf { it.isValid } }.sumOf { it.validValue }
+		)
+		TextField(
+			value = currentSearch,
+			onValueChange = { currentSearch = currentSearch.update(it) },
+			title = null,
+			placeholder = stringResource(Res.string.add_source_page_add_new_source),
+			errorMessage = stringResource(Res.string.add_entry_form_type_label_invalid_error),
+			modifier = Modifier.fillMaxWidth().height(75.dp),
 		)
 		Card(
 			modifier = Modifier
@@ -111,70 +119,51 @@ fun <T> SourceUpdateForm(
 			colors = CardDefaults.cardColors(containerColor = colorScheme.surface),
 		) {
 			Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-				updatedSources.forEachIndexed { index, (label, amount) ->
-					SourceRow(
-						label = label,
-						value = amount,
-						onDelete = {
-							updatedSources = updatedSources.filterIndexed { idx, _ ->
-								idx != index
+				val currentLabel = currentSearch.value.orNull
+				val filteredSources = updatedSources.filter { [label, _] ->
+					currentLabel.isNullOrEmpty() ||
+						(label.value.orNull?.startsWith(prefix = currentLabel, ignoreCase = true) ?: false)
+				}
+				when {
+					filteredSources.isNotEmpty() -> {
+						filteredSources.entries.forEachIndexed { index, [label, amount] ->
+							SourceRow(
+								label = label.validValue,
+								value = amount,
+								onDelete = {
+									updatedSources -= label
+								},
+								color = entriesColor,
+								onAmountChange = { newAmount ->
+									updatedSources += (label to amount.update(newAmount))
+								}
+							)
+							if (index != (filteredSources.size - 1)) {
+								HorizontalDivider(color = colorScheme.outline)
 							}
-						},
-						onLabelChange = { newLabel ->
-							val tmp = updatedSources.toMutableList()
-							tmp[index] = label.update(newLabel) to amount
-							updatedSources = tmp
-						},
-						onAmountChange = { newAmount ->
-							val tmp = updatedSources.toMutableList()
-							tmp[index] = label to amount.update(newAmount)
-							updatedSources = tmp
 						}
-					)
-					if (index != updatedSources.lastIndex) {
-						HorizontalDivider(color = colorScheme.outline)
+					}
+					currentSearch.isValid -> {
+						val amount = updatedSources[currentSearch] ?: FormValue()
+						SourceRow(
+							label = currentSearch.validValue,
+							value = amount,
+							onDelete = {
+								updatedSources -= currentSearch
+							},
+							color = entriesColor,
+							onAmountChange = { newAmount ->
+								updatedSources = (updatedSources + (currentSearch to amount.update(newAmount))) as LinkedHashMap<FormValue<String>, FormValue<Amount>>
+							}
+						)
+					}
+					else -> {
+						// Error message with Res.string.add_entry_form_type_label_invalid_error
 					}
 				}
 			}
 		}
 		Spacer(modifier = Modifier.height(8.dp))
-		Row(
-			modifier = Modifier
-				.clickable(
-					onClick = {
-						updatedSources = updatedSources + (
-							FormValue(value = Optional.Present("$newSource ${updatedSources.size + 1}"), validator = defaultNameValidator) to
-								FormValue(value = Optional.Present(0), validator = NonNegativeValidator)
-						)
-					}
-				)
-				.fillMaxWidth(),
-			verticalAlignment = Alignment.CenterVertically,
-			horizontalArrangement = Arrangement.spacedBy(8.dp),
-		) {
-			Icon(
-				painter = painterResource(Res.drawable.plus),
-				tint = colorScheme.primary,
-				contentDescription = null,
-				modifier = Modifier.size(12.dp)
-			)
-			Text(
-				text = stringResource(Res.string.add_source_page_add_new_source),
-				style = MaterialTheme.typography.titleSmall,
-				fontWeight = FontWeight.Bold,
-				color = colorScheme.primary,
-			)
-		}
-		if (updatedSources.isNotEmpty() &&
-				updatedSources.mapNotNull { (k, _) -> k.value.orNull?.trim() }.toSet().size != updatedSources.size
-		) {
-			Spacer(modifier = Modifier.height(8.dp))
-			TextWithIcon(
-				icon = painterResource(Res.drawable.info),
-				text = stringResource(Res.string.error_multiple_sources_with_same_name),
-				color = colorScheme.onError,
-			)
-		}
 		Spacer(modifier = Modifier.heightIn(8.dp, 48.dp))
 		HorizontalDivider(color = colorScheme.outline)
 		if (showUpdateCurrentBudgetSwitch) {
@@ -229,16 +218,16 @@ fun <T> SourceUpdateForm(
 			onClick = {
 				onSourceUpdate(
 					entity,
-					updatedSources.associate {
-						it.first.validValue to it.second.validValue
+					updatedSources.entries.associate { [first, second] ->
+						first.validValue to second.validValue
 					},
 					updateCurrentBudget
 				)
 			},
 			text = "${stringResource(Res.string.update)} ${type.lowercase()}",
 			enabled = updatedSources.isNotEmpty()
-				&& updatedSources.all { (k, v) -> k.isValid && v.isValid }
-				&& updatedSources.map { (k, _) -> k.validValue.trim() }.toSet().size == updatedSources.size,
+				&& updatedSources.all { [k, v] -> k.isValid && v.isValid }
+				&& updatedSources.map { [k, _] -> k.validValue.trim() }.toSet().size == updatedSources.size,
 			isLoading = loadingState,
 			colors = ButtonColors(
 				containerColor = colorScheme.primary,
@@ -252,10 +241,10 @@ fun <T> SourceUpdateForm(
 
 @Composable
 private fun SourceRow(
-	label: FormValue<String>,
+	color: Color,
+	label: String,
 	value: FormValue<Amount>,
 	onDelete: () -> Unit,
-	onLabelChange: (String) -> Unit,
 	onAmountChange: (Amount) -> Unit,
 ) {
 	val inputHeight = 48.dp
@@ -269,14 +258,19 @@ private fun SourceRow(
 		Row(
 			verticalAlignment = Alignment.CenterVertically,
 		) {
-			MinusButton(onClick = onDelete)
-			Spacer(Modifier.width(8.dp))
-			InlineTextField(
-				value = label,
-				onValueChange = onLabelChange,
-				placeholder = stringResource(Res.string.add_source_page_new_source),
-				modifier = Modifier.width(180.dp).height(inputHeight)
+			Box(
+				modifier = Modifier
+					.size(12.dp)
+					.background(color, CircleShape)
 			)
+			Spacer(Modifier.width(8.dp))
+			Text(
+				text = label,
+				color = colorScheme.onSurface,
+				style = MaterialTheme.typography.bodyLarge,
+				fontWeight = FontWeight.SemiBold,
+			)
+			CancelButton(onClick = onDelete)
 		}
 		AmountField(
 			value = value,
@@ -294,7 +288,7 @@ private fun SourceRow(
 }
 
 @Composable
-private fun MinusButton(
+private fun CancelButton(
 	onClick: () -> Unit,
 ) {
 	Box(
@@ -302,13 +296,12 @@ private fun MinusButton(
 			.size(24.dp)
 			.clip(CircleShape)
 			.clickable(onClick = onClick)
-			.border(width = 1.dp, color = colorScheme.error, CircleShape)
 			.background(colorScheme.onError.copy(alpha = 0.30f), CircleShape),
 		contentAlignment = Alignment.Center,
 	) {
 		Icon(
 			modifier = Modifier.size(16.dp),
-			painter = painterResource(Res.drawable.minus),
+			painter = painterResource(Res.drawable.cancel_icon),
 			contentDescription = null,
 			tint = colorScheme.error,
 		)

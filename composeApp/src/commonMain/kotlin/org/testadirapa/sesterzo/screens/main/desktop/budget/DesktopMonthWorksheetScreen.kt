@@ -27,7 +27,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import org.jetbrains.compose.resources.stringResource
 import org.testadirapa.sesterzo.components.desktop.budget.WorksheetBalance
 import org.testadirapa.sesterzo.components.desktop.budget.WorksheetTable
@@ -84,13 +83,15 @@ fun DesktopMonthWorksheetScreen(
 	val savingsSource = budget.savingsSource
 	val spent = remember(entries) { soFarByLabel(entries, Entry.EntryType.Expense) }
 	val saved = remember(entries) { soFarByLabel(entries, Entry.EntryType.Saving) }
+	val received = remember(entries) { soFarByLabel(entries, Entry.EntryType.Income) }
 	val expenses = remember(expensesSource, state.expenses, spent) {
 		worksheetLines(expensesSource, state.expenses, spent)
 	}
 	val savings = remember(savingsSource, state.savings, saved) {
 		worksheetLines(savingsSource, state.savings, saved)
 	}
-	val income = budget.incomeTemplate.elements.values.sum()
+	// The income of the month also counts the entries that are not in the template or in the budget
+	val income = (budget.incomeTemplate.elements + budget.budget.income + received).values.sum()
 	val month = monthName(budget.budget.toReference().month, abbreviated = false)
 
 	LeaveHandler(hasUnsavedChanges = hasUnsavedChanges, onBack = onBack)
@@ -100,7 +101,7 @@ fun DesktopMonthWorksheetScreen(
 			monthLabel = month,
 			balance = MonthBalance(income, expenses.total(), savings.total()),
 			template = MonthBalance(
-				income = income,
+				income = budget.incomeTemplate.elements.values.sum(),
 				expenses = expensesSource.template.values.sum(),
 				savings = savingsSource.template.values.sum(),
 			),

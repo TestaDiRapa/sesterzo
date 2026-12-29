@@ -49,15 +49,21 @@ private fun String.formatBackendUrl() =
 		.removePrefix("http://")
 		.removeSuffix("/api")
 
-private fun String.formatUrlForStorage() =
-	if (!startsWith("http")) {
-		"https://${removeSuffix("/")}/api"
-	} else {
-		"${removeSuffix("/")}/api"
-	}
+private val schemeRegex = Regex("^https?://", RegexOption.IGNORE_CASE)
 
-private val serverRegex =
-	Regex("^(http(s)?://)?(localhost|[a-z0-9-]+(\\.[a-z0-9-]+)+)(:\\d{1,5})?$", RegexOption.IGNORE_CASE)
+private fun String.formatUrlForStorage(): String {
+	val url = removeSuffix("/")
+	return when {
+		schemeRegex.containsMatchIn(url) -> url
+		'/' in url -> "https://$url"
+		else -> "https://$url/api"
+	}
+}
+
+private val serverRegex = Regex(
+	"^(https?://)?(localhost|[a-z0-9-]+(\\.[a-z0-9-]+)+)(:\\d{1,5})?(/[a-z0-9._~%-]+)*/?$",
+	RegexOption.IGNORE_CASE,
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

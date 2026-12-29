@@ -4,6 +4,14 @@
 
     <!--  Auth page  -->
     <string name="auth_code_label">Insert the code received by email.</string>
+    <string name="current_backend">Server:</string>
+    <string name="change_current_backend">Change</string>
+    <string name="change_backend_modal_title">SERVER</string>
+    <string name="change_backend_modal_subtitle">Choose a server</string>
+    <string name="change_backend_modal_custom_deployment">Custom deployment</string>
+    <string name="change_backend_modal_server_address">Server address</string>
+    <string name="change_backend_modal_invalid_address">Invalid address</string>
+    <string name="change_backend_modal_confirm_choice">Use this server</string>
 
     <!--  Budget page  -->
     <string name="now">NOW</string>

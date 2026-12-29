@@ -18,9 +18,14 @@ class AuthenticateState : AppState {
 		MutableStateFlowCaptchaProgressHandler.CaptchaProgress.Uninitialized
 	)
 
-	suspend fun startRegistrationProcess(email: String, name: String, optIn: Boolean) {
+	suspend fun startRegistrationProcess(
+		backendUrl: String,
+		email: String,
+		name: String,
+		optIn: Boolean
+	) {
 		process = SesterzoApi.initializeRegistrationProcess(
-			baseUrl = BuildKonfig.apiUrl,
+			baseUrl = backendUrl,
 			email = email,
 			name = name,
 			optIn = optIn,
@@ -28,9 +33,9 @@ class AuthenticateState : AppState {
 		)
 	}
 
-	suspend fun startLoginProcess(email: String) {
+	suspend fun startLoginProcess(backendUrl: String, email: String) {
 		process = SesterzoApi.initializeLoginProcess(
-			baseUrl = BuildKonfig.apiUrl,
+			baseUrl = backendUrl,
 			email = email,
 			captchaHandler = MutableStateFlowCaptchaProgressHandler(captchaStateFlow)
 		)

@@ -39,6 +39,7 @@ import kotlin.time.Duration.Companion.milliseconds
 /**
  * Single entry of the budget, that sums all the amounts for that amount (both expenses and savings).
  * It shows a bottom progress bar to summarize how much was spent or saved compared to the expected sum.
+ * The bar takes the [overLimitTextColor] over the [threshold], or as soon as it is reached if [highlightAtLimit].
  */
 @Composable
 fun SummaryRow(
@@ -46,6 +47,7 @@ fun SummaryRow(
 	amount: Amount,
 	threshold: Amount,
 	overLimitTextColor: Color,
+	highlightAtLimit: Boolean,
 	onClick: () -> Unit,
 	idx: Int = 0,
 ) {
@@ -82,7 +84,11 @@ fun SummaryRow(
 			}
 			AnimatedProgressBar(
 				value = fraction,
-				overLimitColor = overLimitTextColor,
+				color = if (amount > threshold || (highlightAtLimit && fraction >= 1f)) {
+					overLimitTextColor
+				} else {
+					ProgressIndicatorDefaults.linearColor
+				},
 				delayMillis = 150 * idx.coerceAtMost(9)
 			)
 		}
@@ -92,7 +98,7 @@ fun SummaryRow(
 @Composable
 private fun AnimatedProgressBar(
 	value: Float,
-	overLimitColor: Color,
+	color: Color,
 	delayMillis: Int = 0
 ) {
 	var progress by remember { mutableFloatStateOf(0f) }
@@ -109,7 +115,7 @@ private fun AnimatedProgressBar(
 
 	LinearProgressIndicator(
 		progress = { animatedProgress },
-		color = if (value >= 1.0) overLimitColor else ProgressIndicatorDefaults.linearColor,
+		color = color,
 		modifier = Modifier.fillMaxWidth()
 	)
 }

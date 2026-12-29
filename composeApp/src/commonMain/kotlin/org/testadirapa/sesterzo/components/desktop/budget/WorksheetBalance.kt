@@ -35,7 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.stringResource
 import org.testadirapa.sesterzo.AppCtx
-import org.testadirapa.sesterzo.components.budget.DistributionBar
+import org.testadirapa.sesterzo.components.budget.BalanceProgressBars
 import org.testadirapa.sesterzo.components.budget.Dot
 import org.testadirapa.sesterzo.components.input.FormButton
 import org.testadirapa.sesterzo.model.Amount
@@ -90,7 +90,15 @@ fun WorksheetBalance(
 			) {
 				Column(modifier = Modifier.weight(1.3f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
 					LeftSummary(balance = balance, saved = saved)
-					DistributionBar(balance.income, balance.expenses, balance.savings, height = 14.dp)
+					// The amounts are in the table next to the bars
+					Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+						BalanceProgressBars(
+							actual = balance,
+							expected = template,
+							showAmounts = false,
+							barModifier = Modifier.weight(1f),
+						)
+					}
 					Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
 						Box(modifier = Modifier.weight(1f)) {
 							UpdateButton(monthLabel, canUpdate, isSaving, onUpdate)
@@ -108,7 +116,9 @@ fun WorksheetBalance(
 				verticalArrangement = Arrangement.spacedBy(16.dp),
 			) {
 				LeftSummary(balance = balance, saved = saved)
-				DistributionBar(balance.income, balance.expenses, balance.savings, height = 14.dp)
+				Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+					BalanceProgressBars(actual = balance, expected = template, showAmounts = false)
+				}
 				ComparisonTable(monthLabel, balance, template, rowPadding = 10.dp)
 				UpdateButton(monthLabel, canUpdate, isSaving, onUpdate)
 				DiscardButton(canDiscard && !isSaving, onDiscard, modifier = Modifier.fillMaxWidth())

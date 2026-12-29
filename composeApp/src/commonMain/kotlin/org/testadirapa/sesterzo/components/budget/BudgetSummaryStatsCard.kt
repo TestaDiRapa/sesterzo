@@ -38,6 +38,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.testadirapa.sesterzo.AppCtx
 import org.testadirapa.sesterzo.model.Amount
+import org.testadirapa.sesterzo.models.MonthBalance
 import org.testadirapa.sesterzo.styles.typography.amountTextStyleMedium
 import sesterzo.composeapp.generated.resources.Res
 import sesterzo.composeapp.generated.resources.arrow_down
@@ -48,9 +49,8 @@ import sesterzo.composeapp.generated.resources.budget_summary_stats_card_show_in
 fun BudgetSummaryStatsCard(
 	month: Month,
 	daysLeft: Int,
-	incomeTotal: Amount,
-	spentTotal: Amount,
-	savedTotal: Amount,
+	actual: MonthBalance,
+	expected: MonthBalance,
 	incomeSources: Map<String, Amount>
 ) {
 	var expanded by remember { mutableStateOf(false) }
@@ -71,9 +71,8 @@ fun BudgetSummaryStatsCard(
 			BudgetStats(
 				month = month,
 				daysLeft = daysLeft,
-				incomeTotal = incomeTotal,
-				spentTotal = spentTotal,
-				savedTotal = savedTotal
+				actual = actual,
+				expected = expected,
 			)
 
 			Spacer(Modifier.height(14.dp))

@@ -32,6 +32,7 @@ fun BudgetSummaryCard(
 	scheduled: Map<String, Amount>,
 	entries: List<DecryptedEntry>,
 	overLimitTextColor: Color,
+	highlightAtLimit: Boolean,
 	onRowClick: (label: String) -> Unit,
 	onEdit: () -> Unit,
 ) {
@@ -58,6 +59,7 @@ fun BudgetSummaryCard(
 						amount = amount,
 						threshold = threshold,
 						overLimitTextColor = overLimitTextColor,
+						highlightAtLimit = highlightAtLimit,
 						onClick = { onRowClick(label) },
 						idx = idx
 					)

@@ -44,6 +44,7 @@ import org.testadirapa.sesterzo.model.DecryptedBudget
 import org.testadirapa.sesterzo.model.DecryptedEntry
 import org.testadirapa.sesterzo.model.Entry
 import org.testadirapa.sesterzo.model.Space
+import org.testadirapa.sesterzo.models.MonthBalance
 import org.testadirapa.sesterzo.styles.colors.LocalFinanceColors
 import org.testadirapa.sesterzo.utils.BudgetReference
 import org.testadirapa.sesterzo.utils.daysToEndOfValidity
@@ -92,9 +93,16 @@ fun BudgetComponent(
 		BudgetSummaryStatsCard(
 			month = budgetReference.month,
 			daysLeft = budgetReference.daysToEndOfValidity(),
-			incomeTotal = incomeSources.values.sum(),
-			spentTotal = entries.filter { (val deleted, val type) -> !deleted && type == Entry.EntryType.Expense }.sumOf { it.amount },
-			savedTotal = entries.filter { (val deleted, val type) -> !deleted && type == Entry.EntryType.Saving }.sumOf { it.amount },
+			actual = MonthBalance(
+				income = incomeSources.values.sum(),
+				expenses = entries.filter { (val deleted, val type) -> !deleted && type == Entry.EntryType.Expense }.sumOf { it.amount },
+				savings = entries.filter { (val deleted, val type) -> !deleted && type == Entry.EntryType.Saving }.sumOf { it.amount },
+			),
+			expected = MonthBalance(
+				income = (budget.incomeTemplate.elements + budget.budget.income).values.sum(),
+				expenses = (budget.expensesTemplate.elements + budget.budget.fixedExpenses).values.sum(),
+				savings = (budget.savingsTemplate.elements + budget.budget.savings).values.sum(),
+			),
 			incomeSources = incomeSources
 		)
 		Spacer(modifier = Modifier.height(16.dp))
@@ -120,6 +128,8 @@ fun BudgetComponent(
 				DisplayMode.Expenses -> LocalFinanceColors.current.spent
 				DisplayMode.Savings -> LocalFinanceColors.current.saved
 			},
+			// Savings reach their goal at the limit, expenses are over only after it
+			highlightAtLimit = displayMode == DisplayMode.Savings,
 			onRowClick = { label ->
 				addEntryFormInfo = label to displayMode.entryType
 			},

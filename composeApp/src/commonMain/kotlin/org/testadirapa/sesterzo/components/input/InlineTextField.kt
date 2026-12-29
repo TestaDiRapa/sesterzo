@@ -33,8 +33,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.testadirapa.sesterzo.models.FormValue
-import org.testadirapa.sesterzo.styles.colors.SesterzoColors.TextPrim
-import org.testadirapa.sesterzo.styles.colors.SesterzoColors.TextTert
 
 @Composable
 fun InlineTextField(
@@ -78,9 +76,10 @@ fun InlineTextField(
 		else -> Color.Transparent
 	}
 
+	val textColor = MaterialTheme.colorScheme.onSurface
 	val textStyle = LocalTextStyle.current.merge(
 		TextStyle(
-			color = if (enabled) TextPrim else TextPrim.copy(alpha = 0.4f),
+			color = if (enabled) textColor else textColor.copy(alpha = 0.4f),
 			fontSize = 14.sp,
 			fontWeight = FontWeight.Medium,
 		)
@@ -109,7 +108,7 @@ fun InlineTextField(
 				if (state.text.isEmpty()) {
 					Text(
 						text = placeholder,
-						style = textStyle.copy(color = TextTert),
+						style = textStyle.copy(color = MaterialTheme.colorScheme.onTertiary),
 					)
 				}
 				inner()

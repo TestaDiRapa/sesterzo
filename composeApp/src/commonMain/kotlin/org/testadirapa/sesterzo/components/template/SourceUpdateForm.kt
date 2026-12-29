@@ -95,6 +95,7 @@ fun <T> SourceUpdateForm(
 	}
 	Column(
 		modifier = Modifier
+			.verticalScroll(rememberScrollState())
 			.padding(horizontal = 16.dp, vertical = 8.dp)
 	) {
 		FormHeader(

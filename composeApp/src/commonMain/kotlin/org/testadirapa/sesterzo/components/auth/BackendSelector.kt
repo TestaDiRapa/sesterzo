@@ -48,6 +48,7 @@ import sesterzo.composeapp.generated.resources.Res
 import sesterzo.composeapp.generated.resources.change_backend_modal_confirm_choice
 import sesterzo.composeapp.generated.resources.change_backend_modal_custom_deployment
 import sesterzo.composeapp.generated.resources.change_backend_modal_invalid_address
+import sesterzo.composeapp.generated.resources.change_backend_modal_placeholder
 import sesterzo.composeapp.generated.resources.change_backend_modal_server_address
 import sesterzo.composeapp.generated.resources.change_backend_modal_subtitle
 import sesterzo.composeapp.generated.resources.change_backend_modal_title

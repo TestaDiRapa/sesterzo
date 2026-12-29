@@ -25,6 +25,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import org.testadirapa.sesterzo.AppCtx
@@ -144,15 +145,16 @@ private fun LeftRow(left: Amount) {
 }
 
 @Composable
-private fun Dot(color: Color) {
+internal fun Dot(color: Color) {
 	Box(Modifier.size(8.dp).background(color, CircleShape))
 }
 
 @Composable
-private fun DistributionBar(
+internal fun DistributionBar(
 	income: Amount,
 	expenses: Amount,
 	savings: Amount,
+	height: Dp = 10.dp,
 ) {
 	(val free, val spent, val saved) = LocalFinanceColors.current
 	// At least 1, so an empty budget does not divide by zero
@@ -163,7 +165,7 @@ private fun DistributionBar(
 	Canvas(
 		modifier = Modifier
 			.fillMaxWidth()
-			.height(10.dp)
+			.height(height)
 			.clip(CircleShape),
 	) {
 		val gap = 2.dp.toPx()

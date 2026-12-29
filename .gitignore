@@ -27,4 +27,6 @@ deployment/*
 !deployment/mongoinit
 !deployment/docker-compose.yml
 
+design
+
 kotlin-js-store

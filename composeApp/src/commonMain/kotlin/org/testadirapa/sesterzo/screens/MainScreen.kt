@@ -35,9 +35,9 @@ fun MainScreen(
 ) {
 	val scope = rememberCoroutineScope()
 	LaunchedEffect(Unit) {
-		val currentUser = AppCtx.api.user.getCurrentUser()
-		AppCtx.currency = currentUser.preferredCurrency
-		AppCtx.sendErrors = currentUser.sendLogs
+		(val preferredCurrency, val sendLogs) = AppCtx.api.user.getCurrentUser()
+		AppCtx.currency = preferredCurrency
+		AppCtx.sendErrors = sendLogs
 	}
 
 	var space by remember { mutableStateOf(initialSpace) }
@@ -70,6 +70,9 @@ fun MainScreen(
 	}
 	val onBudgetUpdate = { budget: DecryptedBudget, newAmounts: Map<String, Amount>, type: Entry.EntryType ->
 		viewModel.acceptIntent(BudgetIntent.UpdateBudgetAmount(budget, newAmounts, type))
+	}
+	val onMonthBudgetUpdate = { budget: DecryptedBudget, fixedExpenses: Map<String, Amount>, savings: Map<String, Amount>, onResult: (Boolean) -> Unit ->
+		viewModel.acceptIntent(BudgetIntent.UpdateMonthBudget(budget, fixedExpenses, savings, onResult))
 	}
 	val onUpdateBudgetsTemplate = { type: BudgetElement.BudgetElementType, budgetElement: DecryptedBudgetElement, updateCurrentBudget: Boolean ->
 		viewModel.acceptIntent(
@@ -112,12 +115,11 @@ fun MainScreen(
 			initialPage = initialPage,
 			spaceThumbnail = spaceThumbnail,
 			budgetView = budgetView.value,
-			loadingState = loadingState.value,
 			onPreviousBudget = onPreviousBudget,
 			onNextBudget = onNextBudget,
 			onMonthSelect = onMonthSelect,
 			onCreateBudget = onCreateBudget,
-			onBudgetUpdate = onBudgetUpdate,
+			onMonthBudgetUpdate = onMonthBudgetUpdate,
 			onUpdateBudgetsTemplate = onUpdateBudgetsTemplate,
 			onSpaceUpdate = onSpaceUpdate,
 			onError = onError,

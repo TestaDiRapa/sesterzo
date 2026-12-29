@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,7 +16,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonColors
@@ -47,7 +45,6 @@ import org.jetbrains.compose.resources.stringResource
 import org.testadirapa.sesterzo.components.budget.BudgetDistribution
 import org.testadirapa.sesterzo.components.input.AmountField
 import org.testadirapa.sesterzo.components.input.FormButton
-import org.testadirapa.sesterzo.components.input.Switch
 import org.testadirapa.sesterzo.components.input.TextField
 import org.testadirapa.sesterzo.components.ui.ModalTitle
 import org.testadirapa.sesterzo.model.Amount
@@ -58,8 +55,6 @@ import org.testadirapa.sesterzo.validators.NonNegativeValidator
 import org.testadirapa.sesterzo.validators.defaultNameValidator
 import sesterzo.composeapp.generated.resources.Res
 import sesterzo.composeapp.generated.resources.add_entry_form_type_label_invalid_error
-import sesterzo.composeapp.generated.resources.add_source_apply_to_month_subtitle
-import sesterzo.composeapp.generated.resources.add_source_apply_to_month_title
 import sesterzo.composeapp.generated.resources.add_source_edit
 import sesterzo.composeapp.generated.resources.add_source_page_add_new_source
 import sesterzo.composeapp.generated.resources.add_source_page_empty
@@ -79,8 +74,11 @@ fun <T> SourceUpdateForm(
 	entity: T,
 	loadingState: Boolean,
 	onSourceUpdate: (entity: T, updatedAmounts: Map<String, Amount>, updatedCurrentBudget: Boolean) -> Unit,
-	showUpdateCurrentBudgetSwitch: Boolean = true,
-	warningText: String? = null,
+	footer: (@Composable (updateCurrentBudget: Boolean, toggle: (Boolean) -> Unit) -> Unit)?,
+	entriesHeader: (@Composable (entries: Map<FormValue<String>, FormValue<Amount>>) -> Unit)?,
+	entriesFilter: (label: String, query: String?) -> Boolean,
+	onGenerateSubtitle: (@Composable (label: String, value: Amount) -> String)?,
+	warningText: String?,
 ) {
 	var currentSearch by remember(entity) { mutableStateOf(emptySearch()) }
 	var updateCurrentBudget by remember { mutableStateOf(true) }
@@ -122,7 +120,8 @@ fun <T> SourceUpdateForm(
 			Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
 				val searchedLabel = currentSearch.value.orNull?.trim().orEmpty()
 				val filteredSources = updatedSources.filter { [label, _] ->
-					label.value.orNull.orEmpty().startsWith(prefix = searchedLabel, ignoreCase = true)
+					label.value.orNull.orEmpty().startsWith(prefix = searchedLabel, ignoreCase = true) &&
+						entriesFilter(label.validValue,label.value.orNull)
 				}
 				// The searched label is offered as a new row, unless a source with that name already exists.
 				val newSource = currentSearch.update(searchedLabel).takeIf { candidate ->
@@ -132,6 +131,12 @@ fun <T> SourceUpdateForm(
 					filteredSources + (newSource to FormValue(value = Optional.Absent, validator = NonNegativeValidator))
 				} else {
 					filteredSources
+				}
+				if (entriesHeader != null) {
+					entriesHeader(updatedSources)
+					if (visibleSources.isNotEmpty()) {
+						HorizontalDivider(color = colorScheme.outline)
+					}
 				}
 				visibleSources.entries.forEachIndexed { index, [label, amount] ->
 					val labelText = label.value.orNull.orEmpty()
@@ -150,7 +155,8 @@ fun <T> SourceUpdateForm(
 							color = entriesColor,
 							onAmountChange = { newAmount ->
 								updatedSources = updatedSources + (label to amount.update(newAmount))
-							}
+							},
+							onGenerateSubtitle = onGenerateSubtitle
 						)
 						if (index != visibleSources.size - 1) {
 							HorizontalDivider(color = colorScheme.outline)
@@ -183,41 +189,9 @@ fun <T> SourceUpdateForm(
 			savings = savingsAmount ?: total,
 		)
 		HorizontalDivider(color = colorScheme.outline)
-		if (showUpdateCurrentBudgetSwitch) {
-			Row(
-				verticalAlignment = Alignment.CenterVertically,
-				horizontalArrangement = Arrangement.spacedBy(12.dp),
-				modifier = Modifier
-					.fillMaxWidth()
-					.padding(horizontal = 4.dp, vertical = 4.dp)
-					.toggleable(
-						value = updateCurrentBudget,
-						role = Role.Switch,
-						interactionSource = remember { MutableInteractionSource() },
-						indication = null,
-						onValueChange = {
-							updateCurrentBudget = !updateCurrentBudget
-						},
-					)
-			) {
-				Column(modifier = Modifier.weight(1f)) {
-					Text(
-						text = stringResource(Res.string.add_source_apply_to_month_title),
-						color = colorScheme.onSurface,
-						style = MaterialTheme.typography.bodyLarge
-					)
-					Spacer(Modifier.height(2.dp))
-					Text(
-						text = stringResource(Res.string.add_source_apply_to_month_subtitle),
-						color = colorScheme.onSurfaceVariant,
-						style = MaterialTheme.typography.bodyMedium
-					)
-				}
-				Switch(
-					checked = updateCurrentBudget,
-					onCheckedChange = null,
-					enabled = true,
-				)
+		if (footer != null) {
+			footer(updateCurrentBudget) {
+				updateCurrentBudget = !updateCurrentBudget
 			}
 		}
 		warningText?.let {
@@ -266,6 +240,7 @@ private fun SourceRow(
 	value: FormValue<Amount>,
 	onDelete: () -> Unit,
 	onAmountChange: (Amount) -> Unit,
+	onGenerateSubtitle: (@Composable (label: String, value: Amount) -> String)?,
 ) {
 	val inputHeight = 48.dp
 	Row(
@@ -282,19 +257,31 @@ private fun SourceRow(
 			Box(
 				modifier = Modifier
 					.width(5.dp)
-					.height(40.dp)
+					.height(32.dp)
 					.background(color, RoundedCornerShape(5.dp))
 			)
 			Spacer(Modifier.width(8.dp))
-			Text(
-				text = label,
-				color = colorScheme.onSurface,
-				style = MaterialTheme.typography.bodyLarge,
-				fontWeight = FontWeight.SemiBold,
-				maxLines = 1,
-				overflow = TextOverflow.Ellipsis,
-				modifier = Modifier.weight(1f, fill = false),
-			)
+			Column {
+				Text(
+					text = label,
+					color = colorScheme.onSurface,
+					style = MaterialTheme.typography.bodyLarge,
+					fontWeight = FontWeight.SemiBold,
+					maxLines = 1,
+					overflow = TextOverflow.Ellipsis,
+					modifier = Modifier.weight(1f, fill = false),
+				)
+				if (onGenerateSubtitle != null) {
+					Text(
+						text = onGenerateSubtitle(label, value.validValue),
+						color = colorScheme.onSurface,
+						style = MaterialTheme.typography.bodyLarge,
+						maxLines = 1,
+						overflow = TextOverflow.Ellipsis,
+						modifier = Modifier.weight(1f, fill = false),
+					)
+				}
+			}
 			Spacer(Modifier.width(8.dp))
 		}
 		AmountField(

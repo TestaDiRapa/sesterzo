@@ -225,6 +225,10 @@
     <string name="budget_distribution_left">Left</string>
     <string name="budget_distribution_over">Over your income by</string>
 
+    <!--  Budget update  -->
+    <string name="budget_left_in_template">From the template</string>
+    <string name="month_budget_update_only_in_month">Only this month</string>
+
     <!--  Budget summary stats card  -->
     <string name="budget_summary_stats_card_days_left">days left</string>
     <string name="budget_summary_stats_card_spent">Spent</string>

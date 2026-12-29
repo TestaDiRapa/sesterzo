@@ -37,7 +37,8 @@ import org.testadirapa.sesterzo.AppCtx
 import org.testadirapa.sesterzo.components.budget.BudgetSummaryCard
 import org.testadirapa.sesterzo.components.budget.BudgetSummaryStatsCard
 import org.testadirapa.sesterzo.components.entries.AddEntryForm
-import org.testadirapa.sesterzo.components.template.SourceUpdateForm
+import org.testadirapa.sesterzo.components.template.DisplayMode
+import org.testadirapa.sesterzo.components.template.MonthSourceUpdateForm
 import org.testadirapa.sesterzo.model.Amount
 import org.testadirapa.sesterzo.model.DecryptedBudget
 import org.testadirapa.sesterzo.model.DecryptedEntry
@@ -55,11 +56,6 @@ import sesterzo.composeapp.generated.resources.main_page_template_form_subtitle
 import sesterzo.composeapp.generated.resources.main_page_template_form_warning
 import sesterzo.composeapp.generated.resources.template_page_expenses
 import sesterzo.composeapp.generated.resources.template_page_savings
-
-private enum class DisplayMode(val entryType: Entry.EntryType) {
-	Expenses(Entry.EntryType.Expense),
-	Savings(Entry.EntryType.Saving),
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -158,7 +154,7 @@ fun BudgetComponent(
 			sheetState = templateFormSheetState,
 			containerColor = colorScheme.surface,
 		) {
-			SourceUpdateForm(
+			MonthSourceUpdateForm(
 				title = when(displayMode) {
 					DisplayMode.Expenses -> stringResource(Res.string.template_page_expenses)
 					DisplayMode.Savings -> stringResource(Res.string.template_page_savings)
@@ -167,24 +163,9 @@ fun BudgetComponent(
 					DisplayMode.Expenses -> LocalFinanceColors.current.spent
 					DisplayMode.Savings -> LocalFinanceColors.current.saved
 				},
-				incomeAmount = (budget.incomeTemplate.elements + budget.budget.income).values.sum(),
-				savingsAmount = when(displayMode) {
-					DisplayMode.Expenses -> (budget.savingsTemplate.elements + budget.budget.savings).values.sum()
-					DisplayMode.Savings -> null
-				},
-				expensesAmount = when(displayMode) {
-					DisplayMode.Savings -> (budget.expensesTemplate.elements + budget.budget.fixedExpenses).values.sum()
-					DisplayMode.Expenses -> null
-				},
 				type = stringResource(Res.string.main_page_template_form_subtitle),
-				sources = when(displayMode) {
-					DisplayMode.Expenses -> budget.expensesTemplate.elements + budget.budget.fixedExpenses
-					DisplayMode.Savings -> budget.savingsTemplate.elements + budget.budget.savings
-				},
-				entity = when(displayMode) {
-					DisplayMode.Expenses -> Triple(budget.budget, budget.expensesTemplate, displayMode.entryType)
-					DisplayMode.Savings -> Triple(budget.budget, budget.savingsTemplate, displayMode.entryType)
-				},
+				budget = budget,
+				mode = displayMode,
 				loadingState = budgetLoadingState,
 				onSourceUpdate = { [budget, template, type], updatedAmounts, _ ->
 					val amounts = updatedAmounts.filter { [k, v] ->
@@ -193,7 +174,6 @@ fun BudgetComponent(
 					onBudgetUpdate(budget, amounts, type)
 					showTemplateUpdateFormSheet = false
 				},
-				showUpdateCurrentBudgetSwitch = false,
 				warningText = stringResource(Res.string.main_page_template_form_warning)
 			)
 		}

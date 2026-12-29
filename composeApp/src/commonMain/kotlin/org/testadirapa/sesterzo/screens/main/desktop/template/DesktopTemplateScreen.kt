@@ -21,7 +21,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import org.jetbrains.compose.resources.stringResource
 import org.testadirapa.sesterzo.components.desktop.template.TemplateTopBar
 import org.testadirapa.sesterzo.components.scaffold.DesktopTopBarScaffold
-import org.testadirapa.sesterzo.components.template.SourceUpdateForm
+import org.testadirapa.sesterzo.components.template.TemplateSourceUpdateForm
 import org.testadirapa.sesterzo.components.template.TemplateStatsCard
 import org.testadirapa.sesterzo.components.template.TemplateUpdateMenu
 import org.testadirapa.sesterzo.model.BudgetElement
@@ -90,18 +90,11 @@ fun DesktopTemplateScreen(
 							templateToUpdate = title to templates.incomesTemplate
 						}
 					}
-					SourceUpdateForm(
+					TemplateSourceUpdateForm(
 						title = title,
 						type = stringResource(Res.string.add_source_type_template),
 						entriesColor = budgetElementTypeColor(template.type),
-						// The amount of the template being edited is null: the form computes it from the current values.
-						savingsAmount = templates?.savingsTemplate?.elements?.values?.sum()
-							.takeIf { template.type != BudgetElement.BudgetElementType.Savings },
-						expensesAmount = templates?.expensesTemplate?.elements?.values?.sum()
-							.takeIf { template.type != BudgetElement.BudgetElementType.FixedExpenses },
-						incomeAmount = templates?.incomesTemplate?.elements?.values?.sum()
-							.takeIf { template.type != BudgetElement.BudgetElementType.Income },
-						sources = template.elements,
+						templates = templates,
 						entity = template,
 						loadingState = loadingState.value,
 						onSourceUpdate = { entity, updatedAmounts, updatedCurrentBudget ->

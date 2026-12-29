@@ -35,7 +35,8 @@ import org.jetbrains.compose.resources.stringResource
 import org.testadirapa.sesterzo.components.budget.BudgetSelector
 import org.testadirapa.sesterzo.components.entries.AddEntryForm
 import org.testadirapa.sesterzo.components.scaffold.DesktopTopBarScaffold
-import org.testadirapa.sesterzo.components.template.SourceUpdateForm
+import org.testadirapa.sesterzo.components.template.DisplayMode
+import org.testadirapa.sesterzo.components.template.MonthSourceUpdateForm
 import org.testadirapa.sesterzo.model.Amount
 import org.testadirapa.sesterzo.model.DecryptedBudget
 import org.testadirapa.sesterzo.model.Entry
@@ -163,7 +164,7 @@ fun DesktopBudgetEntryScreen(
 				color = colorScheme.surface,
 				modifier = Modifier.width(480.dp)
 			) {
-				SourceUpdateForm(
+				MonthSourceUpdateForm(
 					title = when (type) {
 						Entry.EntryType.Expense -> stringResource(Res.string.template_page_expenses)
 						Entry.EntryType.Saving -> stringResource(Res.string.template_page_savings)
@@ -175,25 +176,10 @@ fun DesktopBudgetEntryScreen(
 						Entry.EntryType.Income -> throw UnsupportedOperationException("Cannot edit income template")
 					},
 					type = stringResource(Res.string.main_page_template_form_subtitle),
-					incomeAmount = (budget.incomeTemplate.elements + budget.budget.income).values.sum(),
-					savingsAmount = when(type) {
-						Entry.EntryType.Expense  -> (budget.savingsTemplate.elements + budget.budget.savings).values.sum()
-						Entry.EntryType.Saving -> null
-						Entry.EntryType.Income -> throw UnsupportedOperationException("Cannot edit income template")
-					},
-					expensesAmount = when (type) {
-						Entry.EntryType.Expense  -> null
-						Entry.EntryType.Saving -> (budget.expensesTemplate.elements + budget.budget.fixedExpenses).values.sum()
-						Entry.EntryType.Income -> throw UnsupportedOperationException("Cannot edit income template")
-					},
-					sources = when (type) {
-						Entry.EntryType.Expense  -> budget.expensesTemplate.elements + budget.budget.fixedExpenses
-						Entry.EntryType.Saving -> budget.savingsTemplate.elements + budget.budget.savings
-						Entry.EntryType.Income -> throw UnsupportedOperationException("Cannot edit income template")
-					},
-					entity = when (type) {
-						Entry.EntryType.Expense -> Triple(budget.budget, budget.expensesTemplate, type)
-						Entry.EntryType.Saving -> Triple(budget.budget, budget.savingsTemplate, type)
+					budget = budget,
+					mode = when (type) {
+						Entry.EntryType.Expense -> DisplayMode.Expenses
+						Entry.EntryType.Saving -> DisplayMode.Savings
 						Entry.EntryType.Income -> throw UnsupportedOperationException("Cannot edit income template")
 					},
 					loadingState = budgetLoadingState,
@@ -204,7 +190,6 @@ fun DesktopBudgetEntryScreen(
 						onBudgetUpdate(budget, amounts, type)
 						typeOfTemplateToUpdate = null
 					},
-					showUpdateCurrentBudgetSwitch = false,
 					warningText = stringResource(Res.string.main_page_template_form_warning)
 				)
 			}

@@ -92,7 +92,9 @@
 
     <!--  Add source page  -->
     <string name="add_source_page_new_source">New source</string>
-    <string name="add_source_page_add_new_source">Add a new source</string>
+    <string name="add_source_page_add_new_source">Find or add a line</string>
+    <string name="add_source_page_empty">No lines yet. Type a name above to add one.</string>
+    <string name="add_source_page_remove">Remove line</string>
     <string name="add_source_type_template">MONTHLY TEMPLATE</string>
     <string name="add_source_edit">EDIT</string>
     <string name="add_source_apply_to_month_title">Apply to current month</string>
@@ -288,6 +290,9 @@
     <string name="october_abbreviated">Oct</string>
     <string name="november_abbreviated">Nov</string>
     <string name="december_abbreviated">Dec</string>
+
+    <!--  Text field  -->
+    <string name="text_field_clear">Clear text</string>
 
     <!--  Other  -->
     <string name="out_of">of</string>

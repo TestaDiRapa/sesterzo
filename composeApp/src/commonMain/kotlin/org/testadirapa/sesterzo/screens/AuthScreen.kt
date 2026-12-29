@@ -26,7 +26,6 @@ import org.testadirapa.sesterzo.components.ui.OrDivider
 import org.testadirapa.sesterzo.handlers.MutableStateFlowCaptchaProgressHandler
 import org.testadirapa.sesterzo.screens.login.LoginScreen
 import org.testadirapa.sesterzo.screens.register.RegistrationScreen
-import org.testadirapa.sesterzo.utils.canSwitchDeployment
 
 enum class AuthVariant { Login, Register}
 
@@ -105,12 +104,10 @@ fun MobileAuthScreen(
 				)
 			}
 		}
-		if (canSwitchDeployment()) {
-			BackendSelector(
-				currentBackend = currentBackend,
-				onBackendUrlSet = onBackendUrlSet
-			)
-		}
+		BackendSelector(
+			currentBackend = currentBackend,
+			onBackendUrlSet = onBackendUrlSet
+		)
 		LegalFooter()
 	}
 }

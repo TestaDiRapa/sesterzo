@@ -42,6 +42,7 @@ import org.testadirapa.sesterzo.model.Entry
 import org.testadirapa.sesterzo.model.Space
 import org.testadirapa.sesterzo.screens.main.desktop.entries.DesktopEntryScreen
 import org.testadirapa.sesterzo.screens.main.mobile.Page
+import org.testadirapa.sesterzo.styles.colors.LocalFinanceColors
 import org.testadirapa.sesterzo.utils.BudgetReference
 import org.testadirapa.sesterzo.utils.monthName
 import org.testadirapa.sesterzo.utils.toReference
@@ -124,7 +125,7 @@ fun DesktopBudgetEntryScreen(
 		}
 	}
 
-	addEntryFormDetails?.also { (entryType, label) ->
+	addEntryFormDetails?.also { [entryType, label] ->
 		Dialog(onDismissRequest = { addEntryFormDetails = null }) {
 			Surface(
 				shape = RoundedCornerShape(16.dp),
@@ -168,6 +169,11 @@ fun DesktopBudgetEntryScreen(
 						Entry.EntryType.Saving -> stringResource(Res.string.template_page_savings)
 						Entry.EntryType.Income -> throw UnsupportedOperationException("Cannot edit income template")
 					},
+					entriesColor = when(type) {
+						Entry.EntryType.Expense -> LocalFinanceColors.current.spent
+						Entry.EntryType.Saving -> LocalFinanceColors.current.saved
+						Entry.EntryType.Income -> throw UnsupportedOperationException("Cannot edit income template")
+					},
 					type = stringResource(Res.string.main_page_template_form_subtitle),
 					sources = when (type) {
 						Entry.EntryType.Expense  -> budget.expensesTemplate.elements + budget.budget.fixedExpenses
@@ -180,8 +186,8 @@ fun DesktopBudgetEntryScreen(
 						Entry.EntryType.Income -> throw UnsupportedOperationException("Cannot edit income template")
 					},
 					loadingState = budgetLoadingState,
-					onSourceUpdate = { (budget, template, type), updatedAmounts, _ ->
-						val amounts = updatedAmounts.filter { (k, v) ->
+					onSourceUpdate = { [budget, template, type], updatedAmounts, _ ->
+						val amounts = updatedAmounts.filter { [k, v] ->
 							template.elements[k] != v
 						}
 						onBudgetUpdate(budget, amounts, type)

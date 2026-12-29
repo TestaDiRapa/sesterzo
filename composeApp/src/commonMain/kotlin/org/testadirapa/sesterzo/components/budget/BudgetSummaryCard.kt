@@ -51,7 +51,7 @@ fun BudgetSummaryCard(
 				)
 				HorizontalDivider(modifier = Modifier.fillMaxWidth())
 			}
-			cardRowsValues.forEachIndexed { idx, (label, amount, threshold) ->
+			cardRowsValues.forEachIndexed { idx, [label, amount, threshold] ->
 				key(label) {
 					SummaryRow(
 						label = label,

@@ -20,12 +20,11 @@ private fun String.toLenientLong(): Long =
 		.toLongOrNull() ?: 0
 
 private val decimalReader: (String) -> Amount = { input ->
-	println(input)
 	val clean = input.trim()
 	val negative = clean.startsWith("-")
 	val digits = clean.removePrefix("-").replace(",", ".")
 
-	val (intPart, fracPart) = when {
+	val [intPart, fracPart] = when {
 		'.' in digits -> {
 			val split = digits.split(".")
 			split[0] to split[1].take(2).padEnd(2, '0')

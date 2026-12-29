@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -29,6 +30,7 @@ import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -38,6 +40,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -60,9 +63,10 @@ import sesterzo.composeapp.generated.resources.add_source_apply_to_month_subtitl
 import sesterzo.composeapp.generated.resources.add_source_apply_to_month_title
 import sesterzo.composeapp.generated.resources.add_source_edit
 import sesterzo.composeapp.generated.resources.add_source_page_add_new_source
+import sesterzo.composeapp.generated.resources.add_source_page_empty
+import sesterzo.composeapp.generated.resources.add_source_page_remove
 import sesterzo.composeapp.generated.resources.cancel_icon
 import sesterzo.composeapp.generated.resources.update
-import kotlin.collections.forEachIndexed
 
 @Composable
 fun <T> SourceUpdateForm(
@@ -76,13 +80,11 @@ fun <T> SourceUpdateForm(
 	showUpdateCurrentBudgetSwitch: Boolean = true,
 	warningText: String? = null,
 ) {
-	var currentSearch by remember {
-		mutableStateOf(FormValue(value = Optional.Absent, validator = defaultNameValidator))
-	}
+	var currentSearch by remember(entity) { mutableStateOf(emptySearch()) }
 	var updateCurrentBudget by remember { mutableStateOf(true) }
-	var updatedSources by remember(entity) {
+	var updatedSources: Map<FormValue<String>, FormValue<Amount>> by remember(entity) {
 		mutableStateOf(
-			sources.entries.associateTo(LinkedHashMap()) { [k, v] ->
+			sources.entries.associate { [k, v] ->
 				FormValue(
 					value = Optional.Present(k),
 					validator = defaultNameValidator,
@@ -105,7 +107,8 @@ fun <T> SourceUpdateForm(
 		)
 		TextField(
 			value = currentSearch,
-			onValueChange = { currentSearch = currentSearch.update(it) },
+			onValueChange = { currentSearch = if (it.isEmpty()) emptySearch() else currentSearch.update(it) },
+			onClear = { currentSearch = emptySearch() },
 			title = null,
 			placeholder = stringResource(Res.string.add_source_page_add_new_source),
 			errorMessage = stringResource(Res.string.add_entry_form_type_label_invalid_error),
@@ -119,52 +122,60 @@ fun <T> SourceUpdateForm(
 			colors = CardDefaults.cardColors(containerColor = colorScheme.surface),
 		) {
 			Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-				val currentLabel = currentSearch.value.orNull
+				val searchedLabel = currentSearch.value.orNull?.trim().orEmpty()
 				val filteredSources = updatedSources.filter { [label, _] ->
-					currentLabel.isNullOrEmpty() ||
-						(label.value.orNull?.startsWith(prefix = currentLabel, ignoreCase = true) ?: false)
+					label.value.orNull.orEmpty().startsWith(prefix = searchedLabel, ignoreCase = true)
 				}
-				when {
-					filteredSources.isNotEmpty() -> {
-						filteredSources.entries.forEachIndexed { index, [label, amount] ->
-							SourceRow(
-								label = label.validValue,
-								value = amount,
-								onDelete = {
-									updatedSources -= label
-								},
-								color = entriesColor,
-								onAmountChange = { newAmount ->
-									updatedSources += (label to amount.update(newAmount))
-								}
-							)
-							if (index != (filteredSources.size - 1)) {
-								HorizontalDivider(color = colorScheme.outline)
-							}
-						}
-					}
-					currentSearch.isValid -> {
-						val amount = updatedSources[currentSearch] ?: FormValue()
+				// The searched label is offered as a new row, unless a source with that name already exists.
+				val newSource = currentSearch.update(searchedLabel).takeIf { candidate ->
+					candidate.isValid && updatedSources.keys.none { it.value.orNull?.trim() == searchedLabel }
+				}
+				val visibleSources = if (newSource != null) {
+					filteredSources + (newSource to FormValue(value = Optional.Absent, validator = NonNegativeValidator))
+				} else {
+					filteredSources
+				}
+				visibleSources.entries.forEachIndexed { index, [label, amount] ->
+					val labelText = label.value.orNull.orEmpty()
+					// Keyed by label so that the amount keeps the focus when a new row is added to the sources.
+					key(labelText) {
 						SourceRow(
-							label = currentSearch.validValue,
+							label = labelText,
 							value = amount,
 							onDelete = {
-								updatedSources -= currentSearch
+								updatedSources = updatedSources - label
+								if (labelText.trim() == searchedLabel) {
+									// Otherwise the deleted source would immediately be offered as a new row.
+									currentSearch = emptySearch()
+								}
 							},
 							color = entriesColor,
 							onAmountChange = { newAmount ->
-								updatedSources = (updatedSources + (currentSearch to amount.update(newAmount))) as LinkedHashMap<FormValue<String>, FormValue<Amount>>
+								updatedSources = updatedSources + (label to amount.update(newAmount))
 							}
 						)
+						if (index != visibleSources.size - 1) {
+							HorizontalDivider(color = colorScheme.outline)
+						}
 					}
-					else -> {
-						// Error message with Res.string.add_entry_form_type_label_invalid_error
-					}
+				}
+				if (visibleSources.isEmpty()) {
+					Text(
+						text = stringResource(
+							if (currentSearch.displayError) {
+								Res.string.add_entry_form_type_label_invalid_error
+							} else {
+								Res.string.add_source_page_empty
+							}
+						),
+						color = colorScheme.onSurfaceVariant,
+						style = MaterialTheme.typography.bodyMedium,
+						modifier = Modifier.padding(16.dp),
+					)
 				}
 			}
 		}
-		Spacer(modifier = Modifier.height(8.dp))
-		Spacer(modifier = Modifier.heightIn(8.dp, 48.dp))
+		Spacer(modifier = Modifier.height(16.dp))
 		HorizontalDivider(color = colorScheme.outline)
 		if (showUpdateCurrentBudgetSwitch) {
 			Row(
@@ -239,6 +250,9 @@ fun <T> SourceUpdateForm(
 	}
 }
 
+private fun emptySearch(): FormValue<String> =
+	FormValue(value = Optional.Absent, validator = defaultNameValidator)
+
 @Composable
 private fun SourceRow(
 	color: Color,
@@ -253,15 +267,17 @@ private fun SourceRow(
 			.padding(8.dp)
 			.fillMaxWidth(),
 		verticalAlignment = Alignment.CenterVertically,
-		horizontalArrangement = Arrangement.SpaceBetween,
+		horizontalArrangement = Arrangement.spacedBy(8.dp),
 	) {
 		Row(
+			modifier = Modifier.weight(1f),
 			verticalAlignment = Alignment.CenterVertically,
 		) {
 			Box(
 				modifier = Modifier
-					.size(12.dp)
-					.background(color, CircleShape)
+					.width(5.dp)
+					.height(40.dp)
+					.background(color, RoundedCornerShape(5.dp))
 			)
 			Spacer(Modifier.width(8.dp))
 			Text(
@@ -269,8 +285,11 @@ private fun SourceRow(
 				color = colorScheme.onSurface,
 				style = MaterialTheme.typography.bodyLarge,
 				fontWeight = FontWeight.SemiBold,
+				maxLines = 1,
+				overflow = TextOverflow.Ellipsis,
+				modifier = Modifier.weight(1f, fill = false),
 			)
-			CancelButton(onClick = onDelete)
+			Spacer(Modifier.width(8.dp))
 		}
 		AmountField(
 			value = value,
@@ -284,6 +303,7 @@ private fun SourceRow(
 				.width(130.dp)
 				.height(inputHeight)
 		)
+		CancelButton(onClick = onDelete)
 	}
 }
 
@@ -295,14 +315,14 @@ private fun CancelButton(
 		Modifier
 			.size(24.dp)
 			.clip(CircleShape)
-			.clickable(onClick = onClick)
+			.clickable(role = Role.Button, onClick = onClick)
 			.background(colorScheme.onError.copy(alpha = 0.30f), CircleShape),
 		contentAlignment = Alignment.Center,
 	) {
 		Icon(
-			modifier = Modifier.size(16.dp),
+			modifier = Modifier.size(24.dp),
 			painter = painterResource(Res.drawable.cancel_icon),
-			contentDescription = null,
+			contentDescription = stringResource(Res.string.add_source_page_remove),
 			tint = colorScheme.error,
 		)
 	}

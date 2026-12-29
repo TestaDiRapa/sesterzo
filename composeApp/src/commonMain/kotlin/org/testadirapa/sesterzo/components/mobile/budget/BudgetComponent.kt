@@ -90,15 +90,15 @@ fun BudgetComponent(
 		Spacer(modifier = Modifier.height(16.dp))
 		val budgetReference = budget.budget.toReference()
 		val incomeSources = entries
-			.filter { !it.deleted && it.type == Entry.EntryType.Income }
+			.filter { (val deleted, val type) -> !deleted && type == Entry.EntryType.Income }
 			.groupBy { it.label }
-			.mapValues { (_, v) -> v.sumOf { it.amount } }
+			.mapValues { [_, v] -> v.sumOf { it.amount } }
 		BudgetSummaryStatsCard(
 			month = budgetReference.month,
 			daysLeft = budgetReference.daysToEndOfValidity(),
 			incomeTotal = incomeSources.values.sum(),
-			spentTotal = entries.filter { !it.deleted && it.type == Entry.EntryType.Expense }.sumOf { it.amount },
-			savedTotal = entries.filter { !it.deleted && it.type == Entry.EntryType.Saving }.sumOf { it.amount },
+			spentTotal = entries.filter { (val deleted, val type) -> !deleted && type == Entry.EntryType.Expense }.sumOf { it.amount },
+			savedTotal = entries.filter { (val deleted, val type) -> !deleted && type == Entry.EntryType.Saving }.sumOf { it.amount },
 			incomeSources = incomeSources
 		)
 		Spacer(modifier = Modifier.height(16.dp))
@@ -119,7 +119,7 @@ fun BudgetComponent(
 				DisplayMode.Expenses -> budget.expensesTemplate.elements + budget.budget.fixedExpenses
 				DisplayMode.Savings -> budget.savingsTemplate.elements + budget.budget.savings
 			},
-			entries = entries.filter { !it.deleted && it.type == displayMode.entryType },
+			entries = entries.filter { (val deleted, val type) -> !deleted && type == displayMode.entryType },
 			overLimitTextColor = when(displayMode) {
 				DisplayMode.Expenses -> LocalFinanceColors.current.spent
 				DisplayMode.Savings -> LocalFinanceColors.current.saved
@@ -163,6 +163,10 @@ fun BudgetComponent(
 					DisplayMode.Expenses -> stringResource(Res.string.template_page_expenses)
 					DisplayMode.Savings -> stringResource(Res.string.template_page_savings)
 				},
+				entriesColor = when (displayMode) {
+					DisplayMode.Expenses -> LocalFinanceColors.current.spent
+					DisplayMode.Savings -> LocalFinanceColors.current.saved
+				},
 				type = stringResource(Res.string.main_page_template_form_subtitle),
 				sources = when(displayMode) {
 					DisplayMode.Expenses -> budget.expensesTemplate.elements + budget.budget.fixedExpenses
@@ -173,8 +177,8 @@ fun BudgetComponent(
 					DisplayMode.Savings -> Triple(budget.budget, budget.savingsTemplate, displayMode.entryType)
 				},
 				loadingState = budgetLoadingState,
-				onSourceUpdate = { (budget, template, type), updatedAmounts, _ ->
-					val amounts = updatedAmounts.filter { (k, v) ->
+				onSourceUpdate = { [budget, template, type], updatedAmounts, _ ->
+					val amounts = updatedAmounts.filter { [k, v] ->
 						template.elements[k] != v
 					}
 					onBudgetUpdate(budget, amounts, type)
@@ -205,7 +209,7 @@ private fun ModeSelector(
 		) {
 			ModeSelectorCard(
 				text = stringResource(Res.string.main_page_mode_expenses),
-				amount = entries.filter { !it.deleted && it.type == Entry.EntryType.Expense }.sumOf { it.amount },
+				amount = entries.filter { (val deleted, val type) -> !deleted && type == Entry.EntryType.Expense }.sumOf { it.amount },
 				isSelected = mode == DisplayMode.Expenses,
 				modifier = Modifier
 					.weight(1f)
@@ -213,7 +217,7 @@ private fun ModeSelector(
 			)
 			ModeSelectorCard(
 				text = stringResource(Res.string.main_page_mode_savings),
-				amount = entries.filter { !it.deleted && it.type == Entry.EntryType.Saving }.sumOf { it.amount },
+				amount = entries.filter { (val deleted, val type) -> !deleted && type == Entry.EntryType.Saving }.sumOf { it.amount },
 				isSelected = mode == DisplayMode.Savings,
 				modifier = Modifier
 					.weight(1f)

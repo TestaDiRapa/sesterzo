@@ -32,6 +32,7 @@ fun BudgetSummaryCard(
 	scheduled: Map<String, Amount>,
 	entries: List<DecryptedEntry>,
 	overLimitTextColor: Color,
+	highlightAtLimit: Boolean,
 	onRowClick: (label: String) -> Unit,
 	onEdit: () -> Unit,
 ) {
@@ -51,13 +52,14 @@ fun BudgetSummaryCard(
 				)
 				HorizontalDivider(modifier = Modifier.fillMaxWidth())
 			}
-			cardRowsValues.forEachIndexed { idx, (label, amount, threshold) ->
+			cardRowsValues.forEachIndexed { idx, [label, amount, threshold] ->
 				key(label) {
 					SummaryRow(
 						label = label,
 						amount = amount,
 						threshold = threshold,
 						overLimitTextColor = overLimitTextColor,
+						highlightAtLimit = highlightAtLimit,
 						onClick = { onRowClick(label) },
 						idx = idx
 					)

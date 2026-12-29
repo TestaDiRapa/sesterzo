@@ -49,14 +49,14 @@ import sesterzo.composeapp.generated.resources.register_title
 @Composable
 fun RegistrationScreen(
 	isLoading: Boolean,
-	onStartRegistration: (email: String, name: String, optIn: Boolean) -> Unit,
+	onStartRegistration: (email: String, name: String, logsOptIn: Boolean) -> Unit,
 	onCompleteRegistration: (ott: String) -> Unit,
 	switchToLogin: () -> Unit,
 	captchaProgressState: StateFlow<MutableStateFlowCaptchaProgressHandler.CaptchaProgress>
 ) {
 	var email by remember { mutableStateOf(FormValue(validator = EmailValidator)) }
 	var name by remember { mutableStateOf(FormValue(validator = defaultNameValidator,)) }
-	var logsOptIn by remember { mutableStateOf(true) }
+	var logsOptIn by remember { mutableStateOf(false) }
 	var ott by remember { mutableStateOf(FormValue(validator = OttValidator)) }
 	val captchaProgress by captchaProgressState.collectAsState()
 	Scaffold { innerPadding ->

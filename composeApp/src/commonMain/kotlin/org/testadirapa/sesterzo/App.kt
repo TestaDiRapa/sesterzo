@@ -37,6 +37,7 @@ import org.testadirapa.sesterzo.viewmodel.state.StartupState
 fun App() {
 	val appViewModel = viewModel(key = "app") { AppViewModel() }
 	val state by appViewModel.appState.collectAsState()
+	val backendUrl by appViewModel.backendUrlState.collectAsState()
 	val errorState = appViewModel.errorState.collectAsState()
 	val loadingState = appViewModel.loadingState.collectAsState()
 
@@ -58,18 +59,22 @@ fun App() {
 					is AuthenticateState -> AuthScreen(
 						isLoading = loadingState.value,
 						isMobile = isMobile,
-						onStartRegistration = { email, name, optIn ->
+						currentBackend = backendUrl,
+						onStartRegistration = { email, name, logsOptIn ->
 							appViewModel.acceptIntent(
-								AppIntent.StartRegistration(email, name, optIn)
+								AppIntent.StartRegistration(backendUrl, email, name, logsOptIn)
 							)
 						},
 						onStartLogin = { email ->
 							appViewModel.acceptIntent(
-								AppIntent.StartLogin(email)
+								AppIntent.StartLogin(backendUrl, email)
 							)
 						},
 						onCompleteAuth = { token ->
 							appViewModel.acceptIntent(AppIntent.CompleteAuthentication(token))
+						},
+						onBackendUrlSet = { url ->
+							appViewModel.setBackendUrl(url)
 						},
 						captchaProgressState = currentState.captchaStateFlow
 					)

@@ -1,5 +1,7 @@
 package org.testadirapa.sesterzo.model
 
+import kotlin.math.abs
+
 enum class Currency(
 	val symbol: String,
 	val writer: (Amount) -> String,
@@ -13,19 +15,21 @@ enum class Currency(
 	CNY("¥", { "¥ ${decimalWriter(it)}" }, decimalWriter, decimalReader),
 }
 
-private val decimalWriter: (Amount) -> String = { "${it / 100},${(it % 100).toString().padEnd(2, '0')}" }
+private val decimalWriter: (Amount) -> String = {
+	val sign = if (it < 0) "-" else ""
+	"$sign${abs(it) / 100},${(abs(it) % 100).toString().padStart(2, '0')}"
+}
 
 private fun String.toLenientLong(): Long =
 	replace(Regex("[^0-9]"), "")
 		.toLongOrNull() ?: 0
 
 private val decimalReader: (String) -> Amount = { input ->
-	println(input)
 	val clean = input.trim()
 	val negative = clean.startsWith("-")
 	val digits = clean.removePrefix("-").replace(",", ".")
 
-	val (intPart, fracPart) = when {
+	val [intPart, fracPart] = when {
 		'.' in digits -> {
 			val split = digits.split(".")
 			split[0] to split[1].take(2).padEnd(2, '0')

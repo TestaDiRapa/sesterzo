@@ -2,11 +2,9 @@ package org.testadirapa.sesterzo.components.template
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,8 +16,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -30,59 +28,63 @@ import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import org.testadirapa.sesterzo.AppCtx
+import org.testadirapa.sesterzo.components.budget.BudgetDistribution
 import org.testadirapa.sesterzo.components.input.AmountField
 import org.testadirapa.sesterzo.components.input.FormButton
-import org.testadirapa.sesterzo.components.input.InlineTextField
-import org.testadirapa.sesterzo.components.input.Switch
-import org.testadirapa.sesterzo.components.text.TextWithIcon
+import org.testadirapa.sesterzo.components.input.TextField
 import org.testadirapa.sesterzo.components.ui.ModalTitle
 import org.testadirapa.sesterzo.model.Amount
 import org.testadirapa.sesterzo.models.FormValue
 import org.testadirapa.sesterzo.models.Optional
-import org.testadirapa.sesterzo.styles.typography.amountTextStyleLarge
 import org.testadirapa.sesterzo.styles.typography.amountTextStyleMedium
 import org.testadirapa.sesterzo.validators.NonNegativeValidator
 import org.testadirapa.sesterzo.validators.defaultNameValidator
 import sesterzo.composeapp.generated.resources.Res
-import sesterzo.composeapp.generated.resources.add_source_apply_to_month_subtitle
-import sesterzo.composeapp.generated.resources.add_source_apply_to_month_title
+import sesterzo.composeapp.generated.resources.add_entry_form_type_label_invalid_error
 import sesterzo.composeapp.generated.resources.add_source_edit
 import sesterzo.composeapp.generated.resources.add_source_page_add_new_source
-import sesterzo.composeapp.generated.resources.add_source_page_new_source
-import sesterzo.composeapp.generated.resources.error_multiple_sources_with_same_name
-import sesterzo.composeapp.generated.resources.info
-import sesterzo.composeapp.generated.resources.minus
-import sesterzo.composeapp.generated.resources.plus
+import sesterzo.composeapp.generated.resources.add_source_page_empty
+import sesterzo.composeapp.generated.resources.add_source_page_remove
+import sesterzo.composeapp.generated.resources.cancel_icon
 import sesterzo.composeapp.generated.resources.update
 
 @Composable
 fun <T> SourceUpdateForm(
 	title: String,
 	type: String,
+	entriesColor: Color,
+	savingsAmount: Amount?,
+	expensesAmount: Amount?,
+	incomeAmount: Amount?,
 	sources: Map<String, Amount>,
 	entity: T,
 	loadingState: Boolean,
 	onSourceUpdate: (entity: T, updatedAmounts: Map<String, Amount>, updatedCurrentBudget: Boolean) -> Unit,
-	showUpdateCurrentBudgetSwitch: Boolean = true,
-	warningText: String? = null,
+	footer: (@Composable (updateCurrentBudget: Boolean, toggle: (Boolean) -> Unit) -> Unit)?,
+	entriesHeader: (@Composable (entries: Map<FormValue<String>, FormValue<Amount>>) -> Unit)?,
+	entriesFilter: (label: String, amount: Amount?, query: String) -> Boolean,
+	onGenerateSubtitle: (@Composable (label: String, value: Amount) -> String)?,
+	warningText: String?,
 ) {
+	var currentSearch by remember(entity) { mutableStateOf(emptySearch()) }
 	var updateCurrentBudget by remember { mutableStateOf(true) }
-	val newSource = stringResource(Res.string.add_source_page_new_source)
-	var updatedSources by remember(entity) {
+	var updatedSources: Map<FormValue<String>, FormValue<Amount>> by remember(entity) {
 		mutableStateOf(
-			sources.map { (k, v) ->
+			sources.entries.associate { [k, v] ->
 				FormValue(
 					value = Optional.Present(k),
 					validator = defaultNameValidator,
@@ -95,12 +97,18 @@ fun <T> SourceUpdateForm(
 	}
 	Column(
 		modifier = Modifier
+			.verticalScroll(rememberScrollState())
 			.padding(horizontal = 16.dp, vertical = 8.dp)
 	) {
-		FormHeader(
-			title = title,
-			type = type,
-			total = updatedSources.mapNotNull { (_, value) -> value.takeIf { it.isValid } }.sumOf { it.validValue }
+		FormHeader(title = title, type = type)
+		TextField(
+			value = currentSearch,
+			onValueChange = { currentSearch = if (it.isEmpty()) emptySearch() else currentSearch.update(it) },
+			onClear = { currentSearch = emptySearch() },
+			title = null,
+			placeholder = stringResource(Res.string.add_source_page_add_new_source),
+			errorMessage = stringResource(Res.string.add_entry_form_type_label_invalid_error),
+			modifier = Modifier.fillMaxWidth().height(75.dp),
 		)
 		Card(
 			modifier = Modifier
@@ -110,107 +118,81 @@ fun <T> SourceUpdateForm(
 			colors = CardDefaults.cardColors(containerColor = colorScheme.surface),
 		) {
 			Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-				updatedSources.forEachIndexed { index, (label, amount) ->
-					SourceRow(
-						label = label,
-						value = amount,
-						onDelete = {
-							updatedSources = updatedSources.filterIndexed { idx, _ ->
-								idx != index
-							}
-						},
-						onLabelChange = { newLabel ->
-							val tmp = updatedSources.toMutableList()
-							tmp[index] = label.update(newLabel) to amount
-							updatedSources = tmp
-						},
-						onAmountChange = { newAmount ->
-							val tmp = updatedSources.toMutableList()
-							tmp[index] = label to amount.update(newAmount)
-							updatedSources = tmp
-						}
-					)
-					if (index != updatedSources.lastIndex) {
+				val searchedLabel = currentSearch.value.orNull?.trim().orEmpty()
+				val filteredSources = updatedSources.filter { [label, amount] ->
+					val labelText = label.value.orNull.orEmpty()
+					labelText.startsWith(prefix = searchedLabel, ignoreCase = true) &&
+						entriesFilter(labelText, amount.value.orNull, searchedLabel)
+				}
+				// The searched label is offered as a new row, unless a source with that name already exists.
+				val newSource = currentSearch.update(searchedLabel).takeIf { candidate ->
+					candidate.isValid && updatedSources.keys.none { it.value.orNull?.trim() == searchedLabel }
+				}
+				val visibleSources = if (newSource != null) {
+					filteredSources + (newSource to FormValue(value = Optional.Absent, validator = NonNegativeValidator))
+				} else {
+					filteredSources
+				}
+				if (entriesHeader != null) {
+					entriesHeader(updatedSources)
+					if (visibleSources.isNotEmpty()) {
 						HorizontalDivider(color = colorScheme.outline)
 					}
 				}
-			}
-		}
-		Spacer(modifier = Modifier.height(8.dp))
-		Row(
-			modifier = Modifier
-				.clickable(
-					onClick = {
-						updatedSources = updatedSources + (
-							FormValue(value = Optional.Present("$newSource ${updatedSources.size + 1}"), validator = defaultNameValidator) to
-								FormValue(value = Optional.Present(0), validator = NonNegativeValidator)
+				visibleSources.entries.forEachIndexed { index, [label, amount] ->
+					val labelText = label.value.orNull.orEmpty()
+					// Keyed by label so that the amount keeps the focus when a new row is added to the sources.
+					key(labelText) {
+						SourceRow(
+							label = labelText,
+							value = amount,
+							onDelete = {
+								updatedSources = updatedSources - label
+								if (labelText.trim() == searchedLabel) {
+									// Otherwise the deleted source would immediately be offered as a new row.
+									currentSearch = emptySearch()
+								}
+							},
+							color = entriesColor,
+							onAmountChange = { newAmount ->
+								updatedSources = updatedSources + (label to amount.update(newAmount))
+							},
+							onGenerateSubtitle = onGenerateSubtitle
 						)
+						if (index != visibleSources.size - 1) {
+							HorizontalDivider(color = colorScheme.outline)
+						}
 					}
-				)
-				.fillMaxWidth(),
-			verticalAlignment = Alignment.CenterVertically,
-			horizontalArrangement = Arrangement.spacedBy(8.dp),
-		) {
-			Icon(
-				painter = painterResource(Res.drawable.plus),
-				tint = colorScheme.primary,
-				contentDescription = null,
-				modifier = Modifier.size(12.dp)
-			)
-			Text(
-				text = stringResource(Res.string.add_source_page_add_new_source),
-				style = MaterialTheme.typography.titleSmall,
-				fontWeight = FontWeight.Bold,
-				color = colorScheme.primary,
-			)
-		}
-		if (updatedSources.isNotEmpty() &&
-				updatedSources.mapNotNull { (k, _) -> k.value.orNull?.trim() }.toSet().size != updatedSources.size
-		) {
-			Spacer(modifier = Modifier.height(8.dp))
-			TextWithIcon(
-				icon = painterResource(Res.drawable.info),
-				text = stringResource(Res.string.error_multiple_sources_with_same_name),
-				color = colorScheme.onError,
-			)
-		}
-		Spacer(modifier = Modifier.heightIn(8.dp, 48.dp))
-		HorizontalDivider(color = colorScheme.outline)
-		if (showUpdateCurrentBudgetSwitch) {
-			Row(
-				verticalAlignment = Alignment.CenterVertically,
-				horizontalArrangement = Arrangement.spacedBy(12.dp),
-				modifier = Modifier
-					.fillMaxWidth()
-					.padding(horizontal = 4.dp, vertical = 4.dp)
-					.toggleable(
-						value = updateCurrentBudget,
-						role = Role.Switch,
-						interactionSource = remember { MutableInteractionSource() },
-						indication = null,
-						onValueChange = {
-							updateCurrentBudget = !updateCurrentBudget
-						},
-					)
-			) {
-				Column(modifier = Modifier.weight(1f)) {
+				}
+				if (visibleSources.isEmpty()) {
 					Text(
-						text = stringResource(Res.string.add_source_apply_to_month_title),
-						color = colorScheme.onSurface,
-						style = MaterialTheme.typography.bodyLarge
-					)
-					Spacer(Modifier.height(2.dp))
-					Text(
-						text = stringResource(Res.string.add_source_apply_to_month_subtitle),
+						text = stringResource(
+							if (currentSearch.displayError) {
+								Res.string.add_entry_form_type_label_invalid_error
+							} else {
+								Res.string.add_source_page_empty
+							}
+						),
 						color = colorScheme.onSurfaceVariant,
-						style = MaterialTheme.typography.bodyMedium
+						style = MaterialTheme.typography.bodyMedium,
+						modifier = Modifier.padding(16.dp),
 					)
 				}
-				Switch(
-					checked = updateCurrentBudget,
-					onCheckedChange = null,
-					enabled = true,
-				)
+			}
+		}
+		Spacer(modifier = Modifier.height(16.dp))
+		HorizontalDivider(color = colorScheme.outline)
+		Spacer(modifier = Modifier.height(16.dp))
+		val total = updatedSources.mapNotNull { [_, value] -> value.takeIf { it.isValid } }.sumOf { it.validValue }
+		BudgetDistribution(
+			income = incomeAmount ?: total,
+			expenses = expensesAmount ?: total,
+			savings = savingsAmount ?: total,
+		)
+		HorizontalDivider(color = colorScheme.outline)
+		if (footer != null) {
+			footer(updateCurrentBudget) {
+				updateCurrentBudget = !updateCurrentBudget
 			}
 		}
 		warningText?.let {
@@ -228,16 +210,16 @@ fun <T> SourceUpdateForm(
 			onClick = {
 				onSourceUpdate(
 					entity,
-					updatedSources.associate {
-						it.first.validValue to it.second.validValue
+					updatedSources.entries.associate { [first, second] ->
+						first.validValue to second.validValue
 					},
 					updateCurrentBudget
 				)
 			},
 			text = "${stringResource(Res.string.update)} ${type.lowercase()}",
 			enabled = updatedSources.isNotEmpty()
-				&& updatedSources.all { (k, v) -> k.isValid && v.isValid }
-				&& updatedSources.map { (k, _) -> k.validValue.trim() }.toSet().size == updatedSources.size,
+				&& updatedSources.all { [k, v] -> k.isValid && v.isValid }
+				&& updatedSources.map { [k, _] -> k.validValue.trim() }.toSet().size == updatedSources.size,
 			isLoading = loadingState,
 			colors = ButtonColors(
 				containerColor = colorScheme.primary,
@@ -249,13 +231,17 @@ fun <T> SourceUpdateForm(
 	}
 }
 
+private fun emptySearch(): FormValue<String> =
+	FormValue(value = Optional.Absent, validator = defaultNameValidator)
+
 @Composable
 private fun SourceRow(
-	label: FormValue<String>,
+	color: Color,
+	label: String,
 	value: FormValue<Amount>,
 	onDelete: () -> Unit,
-	onLabelChange: (String) -> Unit,
 	onAmountChange: (Amount) -> Unit,
+	onGenerateSubtitle: (@Composable (label: String, value: Amount) -> String)?,
 ) {
 	val inputHeight = 48.dp
 	Row(
@@ -263,19 +249,41 @@ private fun SourceRow(
 			.padding(8.dp)
 			.fillMaxWidth(),
 		verticalAlignment = Alignment.CenterVertically,
-		horizontalArrangement = Arrangement.SpaceBetween,
+		horizontalArrangement = Arrangement.spacedBy(8.dp),
 	) {
 		Row(
+			modifier = Modifier.weight(1f),
 			verticalAlignment = Alignment.CenterVertically,
 		) {
-			MinusButton(onClick = onDelete)
-			Spacer(Modifier.width(8.dp))
-			InlineTextField(
-				value = label,
-				onValueChange = onLabelChange,
-				placeholder = stringResource(Res.string.add_source_page_new_source),
-				modifier = Modifier.width(180.dp).height(inputHeight)
+			Box(
+				modifier = Modifier
+					.width(5.dp)
+					.height(32.dp)
+					.background(color, RoundedCornerShape(5.dp))
 			)
+			Spacer(Modifier.width(8.dp))
+			// The weight must stay on the Column: its height is unbounded, so weighted children would collapse to 0.
+			Column(modifier = Modifier.weight(1f, fill = false)) {
+				Text(
+					text = label,
+					color = colorScheme.onSurface,
+					style = MaterialTheme.typography.bodyLarge,
+					fontWeight = FontWeight.SemiBold,
+					maxLines = 1,
+					overflow = TextOverflow.Ellipsis,
+				)
+				// A newly searched source has no amount yet.
+				if (onGenerateSubtitle != null && value.isValid) {
+					Text(
+						text = onGenerateSubtitle(label, value.validValue),
+						color = colorScheme.onSurface,
+						style = MaterialTheme.typography.bodyLarge,
+						maxLines = 1,
+						overflow = TextOverflow.Ellipsis,
+					)
+				}
+			}
+			Spacer(Modifier.width(8.dp))
 		}
 		AmountField(
 			value = value,
@@ -289,26 +297,26 @@ private fun SourceRow(
 				.width(130.dp)
 				.height(inputHeight)
 		)
+		CancelButton(onClick = onDelete)
 	}
 }
 
 @Composable
-private fun MinusButton(
+private fun CancelButton(
 	onClick: () -> Unit,
 ) {
 	Box(
 		Modifier
 			.size(24.dp)
 			.clip(CircleShape)
-			.clickable(onClick = onClick)
-			.border(width = 1.dp, color = colorScheme.error, CircleShape)
+			.clickable(role = Role.Button, onClick = onClick)
 			.background(colorScheme.onError.copy(alpha = 0.30f), CircleShape),
 		contentAlignment = Alignment.Center,
 	) {
 		Icon(
-			modifier = Modifier.size(16.dp),
-			painter = painterResource(Res.drawable.minus),
-			contentDescription = null,
+			modifier = Modifier.size(24.dp),
+			painter = painterResource(Res.drawable.cancel_icon),
+			contentDescription = stringResource(Res.string.add_source_page_remove),
 			tint = colorScheme.error,
 		)
 	}
@@ -318,7 +326,6 @@ private fun MinusButton(
 private fun FormHeader(
 	title: String,
 	type: String,
-	total: Amount
 ) {
 	Row(
 		modifier = Modifier
@@ -331,11 +338,6 @@ private fun FormHeader(
 			subtitleSpec = type,
 			title = title,
 			modifier = Modifier.weight(1f),
-		)
-		Text(
-			text = AppCtx.currency.writer(total),
-			color = colorScheme.onSurface,
-			style = amountTextStyleLarge()
 		)
 	}
 }

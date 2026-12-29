@@ -4,6 +4,15 @@
 
     <!--  Auth page  -->
     <string name="auth_code_label">Insert the code received by email.</string>
+    <string name="current_backend">Server:</string>
+    <string name="change_current_backend">Change</string>
+    <string name="change_backend_modal_title">SERVER</string>
+    <string name="change_backend_modal_subtitle">Choose a server</string>
+    <string name="change_backend_modal_custom_deployment">Custom deployment</string>
+    <string name="change_backend_modal_server_address">Server address</string>
+    <string name="change_backend_modal_invalid_address">Invalid address</string>
+    <string name="change_backend_modal_confirm_choice">Use this server</string>
+    <string name="change_backend_modal_placeholder">my.sesterzo.example.com</string>
 
     <!--  Budget page  -->
     <string name="now">NOW</string>
@@ -77,13 +86,11 @@
     <string name="add_entry_form_date_confirm">Confirm</string>
     <string name="add_entry_form_date_cancel">Cancel</string>
 
-    <!--  Budget page desktop  -->
-    <string name="budget_page_desktop_expected_label">Scheduled</string>
-    <string name="budget_page_desktop_actual_label">Actual</string>
-
     <!--  Add source page  -->
     <string name="add_source_page_new_source">New source</string>
-    <string name="add_source_page_add_new_source">Add a new source</string>
+    <string name="add_source_page_add_new_source">Find or add a line</string>
+    <string name="add_source_page_empty">No lines yet. Type a name above to add one.</string>
+    <string name="add_source_page_remove">Remove line</string>
     <string name="add_source_type_template">MONTHLY TEMPLATE</string>
     <string name="add_source_edit">EDIT</string>
     <string name="add_source_apply_to_month_title">Apply to current month</string>
@@ -180,7 +187,7 @@
     <string name="settings_page_recovery_qr_subtitle">To access on another device.</string>
     <string name="settings_page_desktop_title">Update your settings</string>
     <string name="settings_page_enable_report">Enable anonymous error reporting</string>
-    <string name="settings_page_enable_report_subtitle">You are currently NOT ing reports.</string>
+    <string name="settings_page_enable_report_subtitle">You are currently NOT sending reports.</string>
     <string name="settings_page_disable_report">Disable anonymous error reporting</string>
     <string name="settings_page_disable_report_subtitle">You are currently sending reports.</string>
 
@@ -206,14 +213,47 @@
     <string name="template_page_income_sources">Income sources</string>
     <string name="template_page_expenses">Expenses</string>
     <string name="template_page_savings">Savings</string>
-    <string name="template_page_free">Free</string>
     <string name="template_page_subtitle">MONTHLY TEMPLATE</string>
     <string name="template_page_title">How each month is shaped</string>
 
+    <!--  Budget distribution  -->
+    <string name="budget_distribution_left">Left</string>
+    <string name="budget_distribution_over">Over your income by</string>
+
+    <!--  Budget update  -->
+    <string name="budget_left_in_template">From the template</string>
+    <string name="month_budget_update_only_in_month">Only this month</string>
+
+    <!--  Month worksheet  -->
+    <string name="month_worksheet_subtitle">Only this month changes. The monthly template stays as it is.</string>
+    <string name="month_worksheet_find">Find a line</string>
+    <string name="month_worksheet_only_different">Only what is different (%1$s)</string>
+    <string name="month_worksheet_add_line">Add a line</string>
+    <string name="month_worksheet_column_line">Line</string>
+    <string name="month_worksheet_column_template">Template</string>
+    <string name="month_worksheet_column_spent">Spent so far</string>
+    <string name="month_worksheet_column_saved">Saved so far</string>
+    <string name="month_worksheet_column_difference">Difference</string>
+    <string name="month_worksheet_column_share">Share</string>
+    <string name="month_worksheet_new_line">New</string>
+    <string name="month_worksheet_name_placeholder">Name this line</string>
+    <string name="month_worksheet_amount_description">%1$s in %2$s</string>
+    <string name="month_worksheet_invalid_amount">The amount cannot be negative</string>
+    <string name="month_worksheet_reset">Back to the template: %1$s</string>
+    <string name="month_worksheet_remove">Remove %1$s</string>
+    <string name="month_worksheet_no_line">No line this month</string>
+    <string name="month_worksheet_empty">No lines to show here.</string>
+    <string name="month_worksheet_left_same">No change to what is left</string>
+    <string name="month_worksheet_left_less">%1$s less than before</string>
+    <string name="month_worksheet_left_more">%1$s more than before</string>
+    <string name="month_worksheet_update">Update %1$s budget</string>
+    <string name="month_worksheet_discard">Discard changes</string>
+    <string name="month_worksheet_leave_title">Discard your changes?</string>
+    <string name="month_worksheet_leave_text">The changes to this month are not saved.</string>
+    <string name="month_worksheet_leave_keep">Keep editing</string>
+
     <!--  Budget summary stats card  -->
     <string name="budget_summary_stats_card_days_left">days left</string>
-    <string name="budget_summary_stats_card_spent">Spent</string>
-    <string name="budget_summary_stats_card_saved">Saved</string>
     <string name="budget_summary_stats_card_show_income_details">Show details</string>
     <string name="budget_summary_stats_card_hide_income_details">Hide details</string>
 
@@ -279,6 +319,9 @@
     <string name="october_abbreviated">Oct</string>
     <string name="november_abbreviated">Nov</string>
     <string name="december_abbreviated">Dec</string>
+
+    <!--  Text field  -->
+    <string name="text_field_clear">Clear text</string>
 
     <!--  Other  -->
     <string name="out_of">of</string>

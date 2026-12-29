@@ -18,8 +18,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -74,8 +75,14 @@ fun BudgetComponent(
 ) {
 	var showTemplateUpdateFormSheet by remember { mutableStateOf(false) }
 	var addEntryFormInfo by remember { mutableStateOf<Pair<String, Entry.EntryType>?>(null) }
-	val entryFormSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-	val templateFormSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+	val entryFormSheetState = rememberBottomSheetState(
+		initialValue = SheetValue.Hidden,
+		enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+	)
+	val templateFormSheetState = rememberBottomSheetState(
+		initialValue = SheetValue.Hidden,
+		enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+	)
 	var displayMode by remember { mutableStateOf(DisplayMode.Expenses) }
 	Column(
 		modifier = Modifier.padding(scaffoldPadding).verticalScroll(rememberScrollState()),

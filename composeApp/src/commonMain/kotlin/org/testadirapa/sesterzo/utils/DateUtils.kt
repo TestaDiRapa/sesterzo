@@ -3,7 +3,7 @@ package org.testadirapa.sesterzo.utils
 import androidx.compose.runtime.Composable
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.Month
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
 import org.testadirapa.sesterzo.model.Timestamp
@@ -76,4 +76,4 @@ fun dayName(day: DayOfWeek, abbreviated: Boolean): String = when (day) {
 }
 
 fun Timestamp.toLocalDate() =
-	Instant.fromEpochMilliseconds(this).toLocalDateTime(TimeZone.currentSystemDefault()).date
+	Instant.fromEpochMilliseconds(this).toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date

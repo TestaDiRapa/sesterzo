@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.plus
 import kotlinx.datetime.todayIn
 import org.jetbrains.compose.resources.stringResource
@@ -35,7 +35,7 @@ fun EntrySectionDateDivider(
 	numEntries: Int?,
 	modifier: Modifier = Modifier,
 ) {
-	val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
+	val today = Clock.System.todayIn(TimeZoneContext.System.currentTimeZone())
 	Row(
 		modifier = modifier.fillMaxWidth(),
 		verticalAlignment = Alignment.CenterVertically,

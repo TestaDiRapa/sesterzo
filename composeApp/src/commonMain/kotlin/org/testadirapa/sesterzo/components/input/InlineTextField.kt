@@ -5,14 +5,21 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -46,6 +53,25 @@ fun InlineTextField(
 	val text = value.value.orNull.orEmpty()
 	val showError = value.displayError
 
+	val state = remember { TextFieldState(text) }
+	var syncedText by remember { mutableStateOf(text) }
+	val currentOnValueChange by rememberUpdatedState(onValueChange)
+
+	LaunchedEffect(text) {
+		if (text != syncedText) {
+			syncedText = text
+			state.setTextAndPlaceCursorAtEnd(text)
+		}
+	}
+	LaunchedEffect(state) {
+		snapshotFlow { state.text.toString() }.collect { newText ->
+			if (newText != syncedText) {
+				syncedText = newText
+				currentOnValueChange(newText)
+			}
+		}
+	}
+
 	val underline = when {
 		showError -> MaterialTheme.colorScheme.error
 		isFocused -> MaterialTheme.colorScheme.primary
@@ -61,24 +87,26 @@ fun InlineTextField(
 	)
 
 	BasicTextField(
-		value = text,
-		onValueChange = onValueChange,
+		state = state,
 		enabled = enabled,
-		singleLine = true,
+		lineLimits = TextFieldLineLimits.SingleLine,
 		textStyle = textStyle,
 		cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
 		interactionSource = interaction,
 		keyboardOptions = KeyboardOptions(imeAction = imeAction),
-		keyboardActions = KeyboardActions(
-			onNext = { onImeAction?.invoke() ?: focusManager.moveFocus(FocusDirection.Down) },
-			onDone = { onImeAction?.invoke() ?: focusManager.clearFocus() },
-		),
+		onKeyboardAction = { performDefaultAction ->
+			when (imeAction) {
+				ImeAction.Next -> onImeAction?.invoke() ?: focusManager.moveFocus(FocusDirection.Down)
+				ImeAction.Done -> onImeAction?.invoke() ?: focusManager.clearFocus()
+				else -> performDefaultAction()
+			}
+		},
 		modifier = modifier
 			.heightIn(min = 28.dp)
 			.drawUnderline(underline),
-		decorationBox = { inner ->
+		decorator = { inner ->
 			Box(contentAlignment = Alignment.CenterStart) {
-				if (text.isEmpty()) {
+				if (state.text.isEmpty()) {
 					Text(
 						text = placeholder,
 						style = textStyle.copy(color = TextTert),

@@ -2,7 +2,7 @@ package org.testadirapa.sesterzo.utils
 
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.minus
 import kotlinx.datetime.number
 import kotlinx.datetime.plus
@@ -12,7 +12,7 @@ import kotlin.time.Clock
 
 typealias BudgetReference = LocalDate
 
-fun currentLocalDate(): LocalDate = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
+fun currentLocalDate(): LocalDate = Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date
 
 fun currentBudgetReference(): BudgetReference = currentLocalDate().let {
 	LocalDate(year = it.year, month = it.month.number, day = 1)

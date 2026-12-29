@@ -7,7 +7,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -57,11 +58,20 @@ fun SettingsMobilePage(
 	val currentUser = viewModel.currentUserState.collectAsState()
 
 	var showSpaceUpdateSheet by remember { mutableStateOf(false) }
-	val spaceUpdateSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+	val spaceUpdateSheetState = rememberBottomSheetState(
+		initialValue = SheetValue.Hidden,
+		enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+	)
 	var showNameUpdateSheet by remember { mutableStateOf(false) }
-	val nameUpdateSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+	val nameUpdateSheetState = rememberBottomSheetState(
+		initialValue = SheetValue.Hidden,
+		enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+	)
 	var showCurrencyUpdateSheet by remember { mutableStateOf(false) }
-	val currencyUpdateSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+	val currencyUpdateSheetState = rememberBottomSheetState(
+		initialValue = SheetValue.Hidden,
+		enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+	)
 	var overlayContentType by remember { mutableStateOf<OverlayContentType?>(null) }
 
 	Column {

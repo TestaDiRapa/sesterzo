@@ -1,3 +1,0 @@
-package org.testadirapa.sesterzo.utils
-
-actual fun canReadQrCodes(): Boolean = true

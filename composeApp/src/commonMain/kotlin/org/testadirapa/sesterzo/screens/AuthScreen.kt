@@ -1,10 +1,8 @@
 package org.testadirapa.sesterzo.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,11 +20,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.StateFlow
+import org.testadirapa.sesterzo.components.auth.BackendSelector
 import org.testadirapa.sesterzo.components.legal.LegalFooter
 import org.testadirapa.sesterzo.components.ui.OrDivider
 import org.testadirapa.sesterzo.handlers.MutableStateFlowCaptchaProgressHandler
 import org.testadirapa.sesterzo.screens.login.LoginScreen
 import org.testadirapa.sesterzo.screens.register.RegistrationScreen
+import org.testadirapa.sesterzo.utils.canSwitchDeployment
 
 enum class AuthVariant { Login, Register}
 
@@ -34,13 +34,23 @@ enum class AuthVariant { Login, Register}
 fun AuthScreen(
 	isLoading: Boolean,
 	isMobile: Boolean,
-	onStartRegistration: (email: String, name: String, optIn: Boolean) -> Unit,
+	currentBackend: String,
+	onStartRegistration: (email: String, name: String, logsOptIn: Boolean) -> Unit,
 	onStartLogin: (email: String) -> Unit,
+	onBackendUrlSet: (url: String) -> Unit,
 	onCompleteAuth: (ott: String) -> Unit,
 	captchaProgressState: StateFlow<MutableStateFlowCaptchaProgressHandler.CaptchaProgress>
 ) {
 	if (isMobile) {
-		MobileAuthScreen(isLoading, onStartRegistration, onStartLogin, onCompleteAuth, captchaProgressState)
+		MobileAuthScreen(
+			isLoading = isLoading,
+			currentBackend = currentBackend,
+			onStartRegistration = onStartRegistration,
+			onStartLogin = onStartLogin,
+			onCompleteAuth = onCompleteAuth,
+			onBackendUrlSet = onBackendUrlSet,
+			captchaProgressState = captchaProgressState
+		)
 	} else {
 		Row {
 			Column(
@@ -51,7 +61,15 @@ fun AuthScreen(
 			Scaffold(
 				modifier = Modifier.weight(1f),
 			) {
-				MobileAuthScreen(isLoading, onStartRegistration, onStartLogin, onCompleteAuth, captchaProgressState)
+				MobileAuthScreen(
+					isLoading = isLoading,
+					currentBackend = currentBackend,
+					onStartRegistration = onStartRegistration,
+					onStartLogin = onStartLogin,
+					onCompleteAuth = onCompleteAuth,
+					onBackendUrlSet = onBackendUrlSet,
+					captchaProgressState = captchaProgressState
+				)
 			}
 		}
 	}
@@ -60,8 +78,10 @@ fun AuthScreen(
 @Composable
 fun MobileAuthScreen(
 	isLoading: Boolean,
-	onStartRegistration: (email: String, name: String, optIn: Boolean) -> Unit,
+	currentBackend: String,
+	onStartRegistration: (email: String, name: String, logsOptIn: Boolean) -> Unit,
 	onStartLogin: (email: String) -> Unit,
+	onBackendUrlSet: (url: String) -> Unit,
 	onCompleteAuth: (ott: String) -> Unit,
 	captchaProgressState: StateFlow<MutableStateFlowCaptchaProgressHandler.CaptchaProgress>
 ) {
@@ -84,6 +104,12 @@ fun MobileAuthScreen(
 					switchToLogin = { variant = AuthVariant.Login }
 				)
 			}
+		}
+		if (canSwitchDeployment()) {
+			BackendSelector(
+				currentBackend = currentBackend,
+				onBackendUrlSet = onBackendUrlSet
+			)
 		}
 		LegalFooter()
 	}

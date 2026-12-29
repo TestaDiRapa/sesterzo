@@ -35,11 +35,14 @@ import kotlin.time.Duration.Companion.minutes
 class AppViewModel : AbstractViewModel<AppIntent>() {
 	override val logger = Logger.withTag("AppViewModel")
 
-	private val _appState = MutableStateFlow<AppState>(StartupState)
-	val appState: StateFlow<AppState> = _appState
+	val appState: StateFlow<AppState>
+		field: MutableStateFlow<AppState> = MutableStateFlow<AppState>(StartupState)
 
-	private val _errorState = MutableStateFlow<ErrorState?>(null)
-	val errorState: StateFlow<ErrorState?> = _errorState
+	val errorState: StateFlow<ErrorState?>
+		field: MutableStateFlow<ErrorState?> = MutableStateFlow<ErrorState?>(null)
+
+	val backendUrlState: StateFlow<String>
+		field: MutableStateFlow<String> = MutableStateFlow(BuildKonfig.apiUrl)
 
 	private var jwtMonitorJob: Job? = null
 
@@ -51,17 +54,25 @@ class AppViewModel : AbstractViewModel<AppIntent>() {
 		when (intent) {
 			is AppIntent.StartRegistration -> {
 				expectStateAs<AuthenticateState>(appState.value) {
-					it.startRegistrationProcess(email = intent.email, name = intent.name, optIn = intent.logsOptIn)
+					it.startRegistrationProcess(
+						backendUrl = intent.backendUrl,
+						email = intent.email,
+						name = intent.name,
+						optIn = intent.logsOptIn
+					)
 				}
 			}
 			is AppIntent.StartLogin -> {
 				expectStateAs<AuthenticateState>(appState.value) {
-					it.startLoginProcess(email = intent.email)
+					it.startLoginProcess(
+						backendUrl = intent.backendUrl,
+						email = intent.email
+					)
 				}
 			}
 			is AppIntent.CompleteAuthentication -> {
 				expectStateAs<AuthenticateState>(appState.value) {
-					val (tokens, api) = it.completeProcess(
+					val [tokens, api] = it.completeProcess(
 						token = intent.token,
 						storageFacade = PlatformContext.storageFacade()
 					)
@@ -72,7 +83,7 @@ class AppViewModel : AbstractViewModel<AppIntent>() {
 			}
 			AppIntent.ConfirmBackup -> {
 				AppCtx.api.user.setBackupConfirmation()
-				_appState.update { mainScreenOrCreateSpace() }
+				appState.update { mainScreenOrCreateSpace() }
 			}
 			is AppIntent.RestoreWithPrivateKey -> {
 				expectStateAs<RecoverKeyState>(appState.value) {
@@ -82,7 +93,7 @@ class AppViewModel : AbstractViewModel<AppIntent>() {
 						cacheTtl = BuildKonfig.cacheTtl.minutes,
 						privateKey = intent.privateKey,
 					)
-					_appState.update { mainScreenOrCreateSpace() }
+					appState.update { mainScreenOrCreateSpace() }
 				}
 			}
 			is AppIntent.RestoreWithRecoveryKey -> {
@@ -93,7 +104,7 @@ class AppViewModel : AbstractViewModel<AppIntent>() {
 						cacheTtl = BuildKonfig.cacheTtl.minutes,
 						recoveryKey = intent.recoveryKey,
 					)
-					_appState.update { mainScreenOrCreateSpace() }
+					appState.update { mainScreenOrCreateSpace() }
 				}
 			}
 			is AppIntent.RestoreWithRecoveryKeyIndexes -> {
@@ -105,7 +116,7 @@ class AppViewModel : AbstractViewModel<AppIntent>() {
 						cacheTtl = BuildKonfig.cacheTtl.minutes,
 						recoveryKey = recoveryKey,
 					)
-					_appState.update { mainScreenOrCreateSpace() }
+					appState.update { mainScreenOrCreateSpace() }
 				}
 			}
 			is AppIntent.CreateSpaceIntent -> {
@@ -115,16 +126,16 @@ class AppViewModel : AbstractViewModel<AppIntent>() {
 					fallbackColor = intent.color.rgbColor
 				)
 				AppCtx.propertyRepository.setDefaultSpace(space.id)
-				_appState.update { MainScreenState(initialSpace = space, initialPage = Page.Template) }
+				appState.update { MainScreenState(initialSpace = space, initialPage = Page.Template) }
 			}
 			is AppIntent.NavigateToSpaceCreationIntent -> {
-				_appState.update {
+				appState.update {
 					CreateSpaceState(currentSpace = intent.currentSpace)
 				}
 			}
 			is AppIntent.NavigateToMainScreen -> {
 				val hasTemplate = spaceHasNonBlankTemplate(intent.space)
-				_appState.update {
+				appState.update {
 					MainScreenState(
 						initialSpace = intent.space,
 						initialPage = if (hasTemplate) Page.Budget else Page.Template
@@ -139,15 +150,22 @@ class AppViewModel : AbstractViewModel<AppIntent>() {
 			if (error is ResponseStatusException && error.status == 401) {
 				AppCtx.api.authService.invalidateToken()
 			}
-			_errorState.update { error.toErrorState() }
+			errorState.update { error.toErrorState() }
 			if (AppCtx.sendErrors) {
 				AppCtx.api.errorReport.sendErrorReport(error.toErrorReport())
 			}
 		}
 	}
 
+	fun setBackendUrl(url: String) {
+		viewModelScope.launch {
+			AppCtx.propertyRepository.setBackendUrl(url)
+			backendUrlState.update { url }
+		}
+	}
+
 	fun dismissError() {
-		_errorState.update { null }
+		errorState.update { null }
 	}
 
 	fun checkStorageAndMaybeInit() {
@@ -158,12 +176,14 @@ class AppViewModel : AbstractViewModel<AppIntent>() {
 			AppCtx.propertyRepository = propertyRepository
 			val jwt = propertyRepository.getJwt()
 			val refreshJwt = propertyRepository.getRefreshJwt()
+			val backendUrl = propertyRepository.getBackendUrl() ?: BuildKonfig.apiUrl
+			backendUrlState.update { backendUrl }
 			if (jwt != null &&
 					refreshJwt != null &&
 					!isJwtExpiredOrInvalid(refreshJwt)
 			) {
 				val api = SesterzoApi.initializeWithTokens(
-					baseUrl = BuildKonfig.apiUrl,
+					baseUrl = backendUrl,
 					jwt = jwt,
 					refreshJwt = refreshJwt,
 					storage = PlatformContext.storageFacade(),
@@ -172,7 +192,7 @@ class AppViewModel : AbstractViewModel<AppIntent>() {
 				)
 				updateStateOnKeyState(api)
 			} else {
-				_appState.update { AuthenticateState() }
+				appState.update { AuthenticateState() }
 			}
 
 		}
@@ -192,13 +212,13 @@ class AppViewModel : AbstractViewModel<AppIntent>() {
 		jwtMonitorJob = null
 		viewModelScope.launch {
 			AppCtx.propertyRepository.clear()
-			_appState.update { AuthenticateState() }
+			appState.update { AuthenticateState() }
 		}
 	}
 
 	private suspend fun updateStateOnKeyState(api: SesterzoApi) {
 		val currentUser = api.user.getCurrentUser()
-		_appState.update {
+		appState.update {
 			when (api) {
 				is RecoverableSesterzoApi -> RecoverKeyState(api)
 				is FullSesterzoApi -> {

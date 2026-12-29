@@ -22,32 +22,31 @@ class AuthService(
 	private val jwtMutex = Mutex()
 	private val expirationPadding = 30.seconds
 
-	private val _jwtState: MutableStateFlow<JwtState?> = MutableStateFlow(
-		JwtState(accessToken = initialJwt, refreshToken = initialRefresh)
-	)
 	val jwtState: StateFlow<JwtState?>
-		get() = _jwtState
+		field: MutableStateFlow<JwtState?> = MutableStateFlow(
+			JwtState(accessToken = initialJwt, refreshToken = initialRefresh)
+		)
 
 	private suspend fun maybeRefreshTokenAndUpdateState() {
 		jwtMutex.withLock {
-			val (currentJwt, currentRefresh) = _jwtState.value
+			val (accessToken, refreshToken) = jwtState.value
 				?: throw MissingJwtStateException()
 			when {
-				isJwtExpiredOrInvalid(jwt = currentRefresh, refreshPadding = expirationPadding) -> {
+				isJwtExpiredOrInvalid(jwt = refreshToken, refreshPadding = expirationPadding) -> {
 					propertyRepository.resetJwt()
 					propertyRepository.resetRefreshJwt()
-					_jwtState.value = null
+					jwtState.value = null
 				}
-				currentJwt == null || isJwtExpiredOrInvalid(jwt = currentJwt, refreshPadding = expirationPadding) -> {
-					val newStateResponse = authApi.refresh(refreshToken = currentRefresh)
+				accessToken == null || isJwtExpiredOrInvalid(jwt = accessToken, refreshPadding = expirationPadding) -> {
+					val newStateResponse = authApi.refresh(refreshToken = refreshToken)
 					if (newStateResponse.isSuccess) {
 						val newState = newStateResponse.bodyOrThrow()
 						propertyRepository.setJwt(newState.jwt)
-						_jwtState.value = JwtState(accessToken = newState.jwt, refreshToken = currentRefresh)
+						jwtState.value = JwtState(accessToken = newState.jwt, refreshToken = refreshToken)
 					} else {
 						propertyRepository.resetJwt()
 						propertyRepository.resetRefreshJwt()
-						_jwtState.value = null
+						jwtState.value = null
 					}
 				}
 			}
@@ -56,16 +55,16 @@ class AuthService(
 
 	suspend fun getJwtOrNull(): String? {
 		maybeRefreshTokenAndUpdateState()
-		return _jwtState.value?.accessToken
+		return jwtState.value?.accessToken
 	}
 
 	suspend fun getJwt(): String = getJwtOrNull() ?: throw MissingJwtStateException()
 
 	suspend fun invalidateToken() {
 		jwtMutex.withLock {
-			_jwtState.value?.let { (_, refreshToken) ->
+			jwtState.value?.let {
 				propertyRepository.resetJwt()
-				_jwtState.value = JwtState(accessToken = null, refreshToken = refreshToken)
+				jwtState.value = JwtState(accessToken = null, refreshToken = it.refreshToken)
 			}
 		}
 	}

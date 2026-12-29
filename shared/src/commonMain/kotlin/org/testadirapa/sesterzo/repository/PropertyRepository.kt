@@ -10,6 +10,7 @@ class PropertyRepository(
 		private const val REFRESH_JWT_KEY = "org.testadirapa.sesterzo.refreshJwt"
 		private const val AUTH_JWT_KEY = "org.testadirapa.sesterzo.authJwt"
 		private const val DEFAULT_SPACE = "org.testadirapa.sesterzo.defaultSpace"
+		private const val DEFAULT_BACKEND = "org.testadirapa.sesterzo.backend"
 	}
 
 	suspend fun clear() {
@@ -28,4 +29,6 @@ class PropertyRepository(
 	suspend fun getDefaultSpace(): String? = datastore.getItem(DEFAULT_SPACE)
 	suspend fun setDefaultSpace(spaceId: String) { datastore.setItem(DEFAULT_SPACE, spaceId) }
 
+	suspend fun getBackendUrl(): String? = datastore.getItem(DEFAULT_BACKEND)
+	suspend fun setBackendUrl(backend: String) { datastore.setItem(DEFAULT_BACKEND, backend) }
 }

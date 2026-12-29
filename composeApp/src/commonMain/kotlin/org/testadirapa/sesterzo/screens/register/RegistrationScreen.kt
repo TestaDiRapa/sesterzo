@@ -49,7 +49,7 @@ import sesterzo.composeapp.generated.resources.register_title
 @Composable
 fun RegistrationScreen(
 	isLoading: Boolean,
-	onStartRegistration: (email: String, name: String, optIn: Boolean) -> Unit,
+	onStartRegistration: (email: String, name: String, logsOptIn: Boolean) -> Unit,
 	onCompleteRegistration: (ott: String) -> Unit,
 	switchToLogin: () -> Unit,
 	captchaProgressState: StateFlow<MutableStateFlowCaptchaProgressHandler.CaptchaProgress>

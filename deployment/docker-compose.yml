@@ -43,7 +43,7 @@ services:
             TEMPLATES_FOLDER: /hermes/config/templates
 
     sesterzo-backend:
-        image: ghcr.io/testadirapa/sesterzo-backend:1.1.0
+        image: ghcr.io/testadirapa/sesterzo-backend:${IMAGE_VERSION}
         depends_on:
             hermes:
                 condition: service_started
@@ -68,7 +68,7 @@ services:
             TOKEN_TEMPLATE_ID: "authentication_email"
 
     sesterzo-frontend:
-        image: ghcr.io/testadirapa/sesterzo-frontend:1.1.0
+        image: ghcr.io/testadirapa/sesterzo-frontend:${IMAGE_VERSION}
         depends_on:
             - sesterzo-backend
         restart: always

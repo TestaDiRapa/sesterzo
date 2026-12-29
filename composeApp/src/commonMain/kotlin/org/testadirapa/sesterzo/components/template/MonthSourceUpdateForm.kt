@@ -83,7 +83,7 @@ fun MonthSourceUpdateForm(
 				modifier = Modifier
 					.background(colorScheme.surfaceVariant)
 					.padding(16.dp)
-					.height(48.dp)
+					.height(32.dp)
 					.fillMaxWidth(),
 				verticalAlignment = Alignment.CenterVertically,
 				horizontalArrangement = Arrangement.SpaceBetween,

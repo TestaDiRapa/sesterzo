@@ -42,8 +42,8 @@ import org.testadirapa.sesterzo.models.BudgetCategory
 import org.testadirapa.sesterzo.styles.colors.LocalFinanceColors
 import org.testadirapa.sesterzo.styles.typography.amountTextStyleMedium
 import sesterzo.composeapp.generated.resources.Res
+import sesterzo.composeapp.generated.resources.budget_distribution_left
 import sesterzo.composeapp.generated.resources.template_page_expenses
-import sesterzo.composeapp.generated.resources.template_page_free
 import sesterzo.composeapp.generated.resources.template_page_income
 import sesterzo.composeapp.generated.resources.template_page_month_abbreviated
 import sesterzo.composeapp.generated.resources.template_page_savings
@@ -78,7 +78,7 @@ fun TemplateStatsCard(
 			color = LocalFinanceColors.current.saved,
 		),
 		BudgetCategory(
-			label = stringResource(Res.string.template_page_free),
+			label = stringResource(Res.string.budget_distribution_left),
 			amount = totalIncome - totalExpenses - totalSavings,
 			color = LocalFinanceColors.current.free,
 		)

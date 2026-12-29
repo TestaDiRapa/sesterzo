@@ -35,7 +35,6 @@ import org.jetbrains.compose.resources.stringResource
 import org.testadirapa.sesterzo.components.budget.BudgetSelector
 import org.testadirapa.sesterzo.components.entries.AddEntryForm
 import org.testadirapa.sesterzo.components.scaffold.DesktopTopBarScaffold
-import org.testadirapa.sesterzo.components.template.SourceUpdateForm
 import org.testadirapa.sesterzo.model.Amount
 import org.testadirapa.sesterzo.model.DecryptedBudget
 import org.testadirapa.sesterzo.model.Entry
@@ -47,28 +46,25 @@ import org.testadirapa.sesterzo.utils.monthName
 import org.testadirapa.sesterzo.utils.toReference
 import org.testadirapa.sesterzo.viewmodel.BudgetViewModel
 import org.testadirapa.sesterzo.viewmodel.EntriesViewModel
+import org.testadirapa.sesterzo.viewmodel.components.MonthWorksheetViewModel
 import org.testadirapa.sesterzo.viewmodel.intents.EntryIntent
 import sesterzo.composeapp.generated.resources.Res
 import sesterzo.composeapp.generated.resources.add_entry_form_type_add_button_desktop
-import sesterzo.composeapp.generated.resources.main_page_template_form_subtitle
-import sesterzo.composeapp.generated.resources.main_page_template_form_warning
 import sesterzo.composeapp.generated.resources.plus
-import sesterzo.composeapp.generated.resources.template_page_expenses
-import sesterzo.composeapp.generated.resources.template_page_savings
-import kotlin.collections.component1
-import kotlin.collections.component2
 
 @Composable
 fun DesktopBudgetEntryScreen(
 	space: Space,
 	page: Page,
 	budget: BudgetViewModel.BudgetWithTemplates,
-	budgetLoadingState: Boolean,
 	onPreviousBudget: (() -> Unit)?,
 	onNextBudget: (() -> Unit)?,
 	onMonthSelect: (reference: BudgetReference) -> Unit,
 	onCreateBudget: (reference: BudgetReference) -> Unit,
-	onBudgetUpdate: (budget: DecryptedBudget, newAmounts: Map<String, Amount>, type: Entry.EntryType) -> Unit,
+	worksheet: MonthWorksheetViewModel,
+	hasUnsavedChanges: Boolean,
+	onMonthBudgetUpdate: (budget: DecryptedBudget, fixedExpenses: Map<String, Amount>, savings: Map<String, Amount>, onResult: (Boolean) -> Unit) -> Unit,
+	onBack: () -> Unit,
 	onError: (e: Throwable) -> Unit,
 ) {
 	val viewModel = viewModel(key = "${space.id}-${budget.budget.id}-${budget.budget.version}") {
@@ -79,7 +75,6 @@ fun DesktopBudgetEntryScreen(
 		)
 	}
 	var addEntryFormDetails by remember { mutableStateOf<Pair<Entry.EntryType?, String?>?>(null) }
-	var typeOfTemplateToUpdate by remember { mutableStateOf<Entry.EntryType?>(null) }
 	val entries = viewModel.entriesViewState.collectAsState()
 	val loadingState = viewModel.loadingState.collectAsState()
 
@@ -101,15 +96,14 @@ fun DesktopBudgetEntryScreen(
 	) {
 		when (page) {
 			Page.Budget -> {
-				DesktopBudgetScreen(
+				DesktopMonthWorksheetScreen(
 					budget = budget,
 					entries = entries.value,
-					onOpenCreateEntryForm = { type, label ->
-						addEntryFormDetails = type to label
-					},
-					onEditMonthTemplate = { type ->
-						typeOfTemplateToUpdate = type
-					}
+					viewModel = worksheet,
+					hasUnsavedChanges = hasUnsavedChanges,
+					onSave = onMonthBudgetUpdate,
+					onAddEntry = { type, label -> addEntryFormDetails = type to label },
+					onBack = onBack,
 				)
 			}
 			Page.Entries -> {
@@ -124,7 +118,7 @@ fun DesktopBudgetEntryScreen(
 		}
 	}
 
-	addEntryFormDetails?.also { (entryType, label) ->
+	addEntryFormDetails?.also { [entryType, label] ->
 		Dialog(onDismissRequest = { addEntryFormDetails = null }) {
 			Surface(
 				shape = RoundedCornerShape(16.dp),
@@ -150,45 +144,6 @@ fun DesktopBudgetEntryScreen(
 					loadingState = loadingState.value,
 					entryType = entryType ?: Entry.EntryType.Expense,
 					label = label
-				)
-			}
-		}
-	}
-
-	typeOfTemplateToUpdate?.also { type ->
-		Dialog(onDismissRequest = { typeOfTemplateToUpdate = null }) {
-			Surface(
-				shape = RoundedCornerShape(16.dp),
-				color = colorScheme.surface,
-				modifier = Modifier.width(480.dp)
-			) {
-				SourceUpdateForm(
-					title = when (type) {
-						Entry.EntryType.Expense -> stringResource(Res.string.template_page_expenses)
-						Entry.EntryType.Saving -> stringResource(Res.string.template_page_savings)
-						Entry.EntryType.Income -> throw UnsupportedOperationException("Cannot edit income template")
-					},
-					type = stringResource(Res.string.main_page_template_form_subtitle),
-					sources = when (type) {
-						Entry.EntryType.Expense  -> budget.expensesTemplate.elements + budget.budget.fixedExpenses
-						Entry.EntryType.Saving -> budget.savingsTemplate.elements + budget.budget.savings
-						Entry.EntryType.Income -> throw UnsupportedOperationException("Cannot edit income template")
-					},
-					entity = when (type) {
-						Entry.EntryType.Expense -> Triple(budget.budget, budget.expensesTemplate, type)
-						Entry.EntryType.Saving -> Triple(budget.budget, budget.savingsTemplate, type)
-						Entry.EntryType.Income -> throw UnsupportedOperationException("Cannot edit income template")
-					},
-					loadingState = budgetLoadingState,
-					onSourceUpdate = { (budget, template, type), updatedAmounts, _ ->
-						val amounts = updatedAmounts.filter { (k, v) ->
-							template.elements[k] != v
-						}
-						onBudgetUpdate(budget, amounts, type)
-						typeOfTemplateToUpdate = null
-					},
-					showUpdateCurrentBudgetSwitch = false,
-					warningText = stringResource(Res.string.main_page_template_form_warning)
 				)
 			}
 		}

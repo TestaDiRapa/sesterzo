@@ -57,6 +57,16 @@ class BudgetViewModel(
 				newAmounts = intent.newAmounts,
 				type = intent.type,
 			)
+			is BudgetIntent.UpdateMonthBudget -> {
+				var saved = false
+				try {
+					saved = updateBudget(
+						intent.budget.copy(fixedExpenses = intent.fixedExpenses, savings = intent.savings)
+					)
+				} finally {
+					intent.onResult(saved)
+				}
+			}
 		}
 	}
 
@@ -166,9 +176,9 @@ class BudgetViewModel(
 				)
 			}
 		val updatedTemplates = loadTemplates(
-			*result.mapNotNull {
-				if (it.success) {
-					it.element
+			*result.mapNotNull { (val element, val success) ->
+				if (success) {
+					element
 				} else {
 					null
 				}
@@ -197,9 +207,10 @@ class BudgetViewModel(
 		}
 	}
 
+	/** @return whether the budget was saved. */
 	private suspend fun updateBudget(
 		updatedBudget: DecryptedBudget,
-	) {
+	): Boolean {
 		val result = AppCtx.api.budget.updateBudgetEncryptedFields(
 			spaceId = spaceId,
 			budget = updatedBudget
@@ -216,21 +227,22 @@ class BudgetViewModel(
 			}
 		} else {
 			result.exceptionOrNull()?.also { onError(it) }
-			_budgetViewState.value?.also {
+			_budgetViewState.value?.also { (val currentBudget, val previousBudget, val nextBudget) ->
 				if (
-					it.previousBudget?.budget?.id == updatedBudget.id ||
-					it.currentBudget.budget.id == updatedBudget.id ||
-					it.nextBudget?.budget?.id == updatedBudget.id
+					previousBudget?.budget?.id == updatedBudget.id ||
+					currentBudget.budget.id == updatedBudget.id ||
+					nextBudget?.budget?.id == updatedBudget.id
 				) {
-					initBudgetView(budgetReference = it.currentBudget.budget.toReference())
+					initBudgetView(budgetReference = currentBudget.budget.toReference())
 				}
 			}
 		}
+		return result.isSuccess
 	}
 
 	private suspend fun loadTemplates(vararg budgets: DecryptedBudget): Map<String, BudgetWithTemplates> {
-		val templateReferences = budgets.flatMap {
-			listOf(it.savingsReference, it.incomeReference, it.expensesReference)
+		val templateReferences = budgets.flatMap { (val expensesReference, val incomeReference, val savingsReference) ->
+			listOf(savingsReference, incomeReference, expensesReference)
 		}
 		val templates = AppCtx.api.budgetElement.getBudgetElements(
 			spaceId = spaceId,

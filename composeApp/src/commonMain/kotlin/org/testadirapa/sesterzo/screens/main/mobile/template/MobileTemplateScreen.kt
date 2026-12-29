@@ -19,13 +19,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import org.jetbrains.compose.resources.stringResource
-import org.testadirapa.sesterzo.components.template.SourceUpdateForm
+import org.testadirapa.sesterzo.components.template.TemplateSourceUpdateForm
 import org.testadirapa.sesterzo.components.template.TemplateStatsCard
 import org.testadirapa.sesterzo.components.template.TemplateTitle
 import org.testadirapa.sesterzo.components.template.TemplateUpdateMenu
 import org.testadirapa.sesterzo.model.BudgetElement
 import org.testadirapa.sesterzo.model.DecryptedBudgetElement
 import org.testadirapa.sesterzo.model.Space
+import org.testadirapa.sesterzo.utils.budgetElementTypeColor
 import org.testadirapa.sesterzo.viewmodel.components.TemplateScreenViewModel
 import sesterzo.composeapp.generated.resources.Res
 import sesterzo.composeapp.generated.resources.add_source_type_template
@@ -48,22 +49,22 @@ fun MobileTemplateScreen(
 		initialValue = SheetValue.Hidden,
 		enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
 	)
-	var templateToUpdate by remember { mutableStateOf<Pair<String, DecryptedBudgetElement>?>(null) }
+	var templateToUpdate by remember(space.id) { mutableStateOf<Pair<String, DecryptedBudgetElement>?>(null) }
 
 	Column {
-		templatesOrNull.value?.let { templates ->
+		templatesOrNull.value?.let { (val expensesTemplate, val savingsTemplate, val incomesTemplate) ->
 			TemplateTitle()
 			Spacer(modifier = Modifier.fillMaxWidth().height(16.dp))
 			TemplateStatsCard(
-				incomeSources = templates.incomesTemplate,
-				savings = templates.savingsTemplate,
-				expenses = templates.expensesTemplate,
+				incomeSources = incomesTemplate,
+				savings = savingsTemplate,
+				expenses = expensesTemplate,
 			)
 			Spacer(modifier = Modifier.fillMaxWidth().height(16.dp))
 			TemplateUpdateMenu(
-				incomeSources = templates.incomesTemplate,
-				savings = templates.savingsTemplate,
-				expenses = templates.expensesTemplate,
+				incomeSources = incomesTemplate,
+				savings = savingsTemplate,
+				expenses = expensesTemplate,
 				onFormOpen = { showSheet = !showSheet },
 				setTemplate = {
 					templateToUpdate = it
@@ -78,11 +79,12 @@ fun MobileTemplateScreen(
 			sheetState = sheetState,
 			containerColor = colorScheme.surface,
 		) {
-			templateToUpdate?.let { (title, template) ->
-				SourceUpdateForm(
+			templateToUpdate?.let { [title, template] ->
+				TemplateSourceUpdateForm(
 					title = title,
 					type = stringResource(Res.string.add_source_type_template),
-					sources = template.elements,
+					entriesColor = budgetElementTypeColor(template.type),
+					templates = templatesOrNull.value,
 					entity = template,
 					loadingState = loadingState.value,
 					onSourceUpdate = { entity, updatedAmounts, updatedCurrentBudget ->

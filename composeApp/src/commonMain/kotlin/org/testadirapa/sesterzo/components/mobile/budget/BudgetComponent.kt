@@ -37,12 +37,14 @@ import org.testadirapa.sesterzo.AppCtx
 import org.testadirapa.sesterzo.components.budget.BudgetSummaryCard
 import org.testadirapa.sesterzo.components.budget.BudgetSummaryStatsCard
 import org.testadirapa.sesterzo.components.entries.AddEntryForm
-import org.testadirapa.sesterzo.components.template.SourceUpdateForm
+import org.testadirapa.sesterzo.components.template.DisplayMode
+import org.testadirapa.sesterzo.components.template.MonthSourceUpdateForm
 import org.testadirapa.sesterzo.model.Amount
 import org.testadirapa.sesterzo.model.DecryptedBudget
 import org.testadirapa.sesterzo.model.DecryptedEntry
 import org.testadirapa.sesterzo.model.Entry
 import org.testadirapa.sesterzo.model.Space
+import org.testadirapa.sesterzo.models.MonthBalance
 import org.testadirapa.sesterzo.styles.colors.LocalFinanceColors
 import org.testadirapa.sesterzo.utils.BudgetReference
 import org.testadirapa.sesterzo.utils.daysToEndOfValidity
@@ -55,11 +57,6 @@ import sesterzo.composeapp.generated.resources.main_page_template_form_subtitle
 import sesterzo.composeapp.generated.resources.main_page_template_form_warning
 import sesterzo.composeapp.generated.resources.template_page_expenses
 import sesterzo.composeapp.generated.resources.template_page_savings
-
-private enum class DisplayMode(val entryType: Entry.EntryType) {
-	Expenses(Entry.EntryType.Expense),
-	Savings(Entry.EntryType.Saving),
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -90,15 +87,22 @@ fun BudgetComponent(
 		Spacer(modifier = Modifier.height(16.dp))
 		val budgetReference = budget.budget.toReference()
 		val incomeSources = entries
-			.filter { !it.deleted && it.type == Entry.EntryType.Income }
+			.filter { (val deleted, val type) -> !deleted && type == Entry.EntryType.Income }
 			.groupBy { it.label }
-			.mapValues { (_, v) -> v.sumOf { it.amount } }
+			.mapValues { [_, v] -> v.sumOf { it.amount } }
 		BudgetSummaryStatsCard(
 			month = budgetReference.month,
 			daysLeft = budgetReference.daysToEndOfValidity(),
-			incomeTotal = incomeSources.values.sum(),
-			spentTotal = entries.filter { !it.deleted && it.type == Entry.EntryType.Expense }.sumOf { it.amount },
-			savedTotal = entries.filter { !it.deleted && it.type == Entry.EntryType.Saving }.sumOf { it.amount },
+			actual = MonthBalance(
+				income = incomeSources.values.sum(),
+				expenses = entries.filter { (val deleted, val type) -> !deleted && type == Entry.EntryType.Expense }.sumOf { it.amount },
+				savings = entries.filter { (val deleted, val type) -> !deleted && type == Entry.EntryType.Saving }.sumOf { it.amount },
+			),
+			expected = MonthBalance(
+				income = (budget.incomeTemplate.elements + budget.budget.income).values.sum(),
+				expenses = (budget.expensesTemplate.elements + budget.budget.fixedExpenses).values.sum(),
+				savings = (budget.savingsTemplate.elements + budget.budget.savings).values.sum(),
+			),
 			incomeSources = incomeSources
 		)
 		Spacer(modifier = Modifier.height(16.dp))
@@ -119,11 +123,13 @@ fun BudgetComponent(
 				DisplayMode.Expenses -> budget.expensesTemplate.elements + budget.budget.fixedExpenses
 				DisplayMode.Savings -> budget.savingsTemplate.elements + budget.budget.savings
 			},
-			entries = entries.filter { !it.deleted && it.type == displayMode.entryType },
+			entries = entries.filter { (val deleted, val type) -> !deleted && type == displayMode.entryType },
 			overLimitTextColor = when(displayMode) {
 				DisplayMode.Expenses -> LocalFinanceColors.current.spent
 				DisplayMode.Savings -> LocalFinanceColors.current.saved
 			},
+			// Savings reach their goal at the limit, expenses are over only after it
+			highlightAtLimit = displayMode == DisplayMode.Savings,
 			onRowClick = { label ->
 				addEntryFormInfo = label to displayMode.entryType
 			},
@@ -158,29 +164,26 @@ fun BudgetComponent(
 			sheetState = templateFormSheetState,
 			containerColor = colorScheme.surface,
 		) {
-			SourceUpdateForm(
+			MonthSourceUpdateForm(
 				title = when(displayMode) {
 					DisplayMode.Expenses -> stringResource(Res.string.template_page_expenses)
 					DisplayMode.Savings -> stringResource(Res.string.template_page_savings)
 				},
+				entriesColor = when (displayMode) {
+					DisplayMode.Expenses -> LocalFinanceColors.current.spent
+					DisplayMode.Savings -> LocalFinanceColors.current.saved
+				},
 				type = stringResource(Res.string.main_page_template_form_subtitle),
-				sources = when(displayMode) {
-					DisplayMode.Expenses -> budget.expensesTemplate.elements + budget.budget.fixedExpenses
-					DisplayMode.Savings -> budget.savingsTemplate.elements + budget.budget.savings
-				},
-				entity = when(displayMode) {
-					DisplayMode.Expenses -> Triple(budget.budget, budget.expensesTemplate, displayMode.entryType)
-					DisplayMode.Savings -> Triple(budget.budget, budget.savingsTemplate, displayMode.entryType)
-				},
+				budget = budget,
+				mode = displayMode,
 				loadingState = budgetLoadingState,
-				onSourceUpdate = { (budget, template, type), updatedAmounts, _ ->
-					val amounts = updatedAmounts.filter { (k, v) ->
+				onSourceUpdate = { [budget, template, type], updatedAmounts, _ ->
+					val amounts = updatedAmounts.filter { [k, v] ->
 						template.elements[k] != v
 					}
 					onBudgetUpdate(budget, amounts, type)
 					showTemplateUpdateFormSheet = false
 				},
-				showUpdateCurrentBudgetSwitch = false,
 				warningText = stringResource(Res.string.main_page_template_form_warning)
 			)
 		}
@@ -205,7 +208,7 @@ private fun ModeSelector(
 		) {
 			ModeSelectorCard(
 				text = stringResource(Res.string.main_page_mode_expenses),
-				amount = entries.filter { !it.deleted && it.type == Entry.EntryType.Expense }.sumOf { it.amount },
+				amount = entries.filter { (val deleted, val type) -> !deleted && type == Entry.EntryType.Expense }.sumOf { it.amount },
 				isSelected = mode == DisplayMode.Expenses,
 				modifier = Modifier
 					.weight(1f)
@@ -213,7 +216,7 @@ private fun ModeSelector(
 			)
 			ModeSelectorCard(
 				text = stringResource(Res.string.main_page_mode_savings),
-				amount = entries.filter { !it.deleted && it.type == Entry.EntryType.Saving }.sumOf { it.amount },
+				amount = entries.filter { (val deleted, val type) -> !deleted && type == Entry.EntryType.Saving }.sumOf { it.amount },
 				isSelected = mode == DisplayMode.Savings,
 				modifier = Modifier
 					.weight(1f)

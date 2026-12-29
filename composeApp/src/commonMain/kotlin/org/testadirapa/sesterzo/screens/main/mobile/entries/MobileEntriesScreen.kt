@@ -77,7 +77,7 @@ fun MobileEntriesScreen(
 		verticalArrangement = Arrangement.spacedBy(8.dp),
 	) {
 		Spacer(Modifier.height(8.dp))
-		entries.groupActiveByDay().forEach { (_, entriesInDay) ->
+		entries.groupActiveByDay().forEach { [_, entriesInDay] ->
 			EntrySectionDateDivider(
 				date = entriesInDay.first().date,
 				numEntries = null,

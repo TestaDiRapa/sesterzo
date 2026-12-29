@@ -18,17 +18,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import kotlinx.coroutines.flow.onEach
 import org.jetbrains.compose.resources.stringResource
 import org.testadirapa.sesterzo.components.desktop.template.TemplateTopBar
 import org.testadirapa.sesterzo.components.scaffold.DesktopTopBarScaffold
-import org.testadirapa.sesterzo.components.template.SourceUpdateForm
+import org.testadirapa.sesterzo.components.template.TemplateSourceUpdateForm
 import org.testadirapa.sesterzo.components.template.TemplateStatsCard
-import org.testadirapa.sesterzo.components.template.TemplateTitle
 import org.testadirapa.sesterzo.components.template.TemplateUpdateMenu
 import org.testadirapa.sesterzo.model.BudgetElement
 import org.testadirapa.sesterzo.model.DecryptedBudgetElement
 import org.testadirapa.sesterzo.model.Space
+import org.testadirapa.sesterzo.utils.budgetElementTypeColor
 import org.testadirapa.sesterzo.viewmodel.components.TemplateScreenViewModel
 import sesterzo.composeapp.generated.resources.Res
 import sesterzo.composeapp.generated.resources.add_source_type_template
@@ -42,7 +41,7 @@ fun DesktopTemplateScreen(
 	val viewModel = viewModel(key = space.id) {
 		TemplateScreenViewModel(space = space, errorHandler = onError)
 	}
-	var templateToUpdate by remember { mutableStateOf<Pair<String, DecryptedBudgetElement>?>(null) }
+	var templateToUpdate by remember(space.id) { mutableStateOf<Pair<String, DecryptedBudgetElement>?>(null) }
 	val templatesOrNull = viewModel.templatesStates.collectAsState()
 	val loadingState = viewModel.loadingState.collectAsState()
 	DesktopTopBarScaffold(
@@ -56,17 +55,17 @@ fun DesktopTemplateScreen(
 			Column(
 				modifier = Modifier.weight(1f).padding(all = 16.dp),
 			) {
-				templatesOrNull.value?.let { templates ->
+				templatesOrNull.value?.let { (val expensesTemplate, val savingsTemplate, val incomesTemplate) ->
 					TemplateStatsCard(
-						incomeSources = templates.incomesTemplate,
-						savings = templates.savingsTemplate,
-						expenses = templates.expensesTemplate,
+						incomeSources = incomesTemplate,
+						savings = savingsTemplate,
+						expenses = expensesTemplate,
 					)
 					Spacer(modifier = Modifier.fillMaxWidth().height(16.dp))
 					TemplateUpdateMenu(
-						incomeSources = templates.incomesTemplate,
-						savings = templates.savingsTemplate,
-						expenses = templates.expensesTemplate,
+						incomeSources = incomesTemplate,
+						savings = savingsTemplate,
+						expenses = expensesTemplate,
 						onFormOpen = { },
 						setTemplate = {
 							templateToUpdate = it
@@ -78,7 +77,7 @@ fun DesktopTemplateScreen(
 			Column(
 				modifier = Modifier.weight(2f).fillMaxHeight(),
 			) {
-				templateToUpdate?.let { (title, template) ->
+				templateToUpdate?.let { [title, template] ->
 					val templates = templatesOrNull.value
 					when (template.budgetElementId) {
 						templates?.savingsTemplate?.budgetElementId if template.version != templates.savingsTemplate.version -> {
@@ -91,10 +90,11 @@ fun DesktopTemplateScreen(
 							templateToUpdate = title to templates.incomesTemplate
 						}
 					}
-					SourceUpdateForm(
+					TemplateSourceUpdateForm(
 						title = title,
 						type = stringResource(Res.string.add_source_type_template),
-						sources = template.elements,
+						entriesColor = budgetElementTypeColor(template.type),
+						templates = templates,
 						entity = template,
 						loadingState = loadingState.value,
 						onSourceUpdate = { entity, updatedAmounts, updatedCurrentBudget ->

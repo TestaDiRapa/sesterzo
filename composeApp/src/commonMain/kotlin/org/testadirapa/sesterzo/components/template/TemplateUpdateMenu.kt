@@ -57,7 +57,7 @@ fun TemplateUpdateMenu(
 			Triple(stringResource(Res.string.template_page_expenses), expenses, LocalFinanceColors.current.spent),
 			Triple(stringResource(Res.string.template_page_savings), savings, LocalFinanceColors.current.saved),
 		)
-		options.forEachIndexed { index, (label, sources, color) ->
+		options.forEachIndexed { index, [label, sources, color] ->
 			TemplateRow(
 				label = label,
 				subtitle = "${sources.elements.size} sources",

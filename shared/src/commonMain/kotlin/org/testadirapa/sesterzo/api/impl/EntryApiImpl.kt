@@ -190,9 +190,11 @@ class EntryApiImpl(
 		)
 		val entriesToCreate = mutableListOf<DecryptedEntry>()
 		val entryIdsToDelete = mutableListOf<String>()
-		val currentEntriesByLabel = currentEntries.filter { !it.deleted && it.type == type }.associateBy { it.label }
+		val currentEntriesByLabel = currentEntries
+			.filter { (val deleted, val type1 = type) -> !deleted && type1 == type }
+			.associateBy { it.label }
 		val now = Clock.System.now().toEpochMilliseconds()
-		entries.forEach { (label, amount) ->
+		entries.forEach { [label, amount] ->
 			when {
 				!currentEntriesByLabel.containsKey(label) -> {
 					val entry = DecryptedEntry(
@@ -229,15 +231,13 @@ class EntryApiImpl(
 			}
 		}
 		if (entriesToCreate.isNotEmpty() || entryIdsToDelete.isNotEmpty()) {
-			println(budgetReference.toBudgetId())
-			println(entriesToCreate)
 			updateBulkEntriesInSpace(
 				spaceId = spaceId,
 				entriesToCreate = entriesToCreate.map {
 					cryptoService.encrypt(it)
 				},
 				entryIdsToDelete = entryIdsToDelete,
-			).bodyOrThrow().onEach {
+			).bodyOrThrow().forEach {
 				putInCache(it)
 			}
 		}

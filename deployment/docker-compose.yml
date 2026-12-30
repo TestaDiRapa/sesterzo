@@ -43,10 +43,7 @@ services:
             TEMPLATES_FOLDER: /hermes/config/templates
 
     sesterzo-backend:
-        image: sesterzo-backend:${GIT_COMMIT}
-        build:
-            context: ..
-            dockerfile: deployment/sesterzo-backend/Dockerfile
+        image: ghcr.io/testadirapa/sesterzo-backend:${IMAGE_VERSION}
         depends_on:
             hermes:
                 condition: service_started
@@ -71,10 +68,7 @@ services:
             TOKEN_TEMPLATE_ID: "authentication_email"
 
     sesterzo-frontend:
-        image: sesterzo-frontend:${GIT_COMMIT}
-        build:
-            context: ..
-            dockerfile: deployment/sesterzo-frontend/Dockerfile
+        image: ghcr.io/testadirapa/sesterzo-frontend:${IMAGE_VERSION}
         depends_on:
             - sesterzo-backend
         restart: always

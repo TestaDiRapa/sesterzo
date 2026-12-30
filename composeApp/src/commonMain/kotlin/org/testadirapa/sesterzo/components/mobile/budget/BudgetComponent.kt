@@ -99,7 +99,7 @@ fun BudgetComponent(
 				savings = entries.filter { (val deleted, val type) -> !deleted && type == Entry.EntryType.Saving }.sumOf { it.amount },
 			),
 			expected = MonthBalance(
-				income = (budget.incomeTemplate.elements + budget.budget.income).values.sum(),
+				income = (budget.incomeTemplate.elements + budget.budget.income + incomeSources).values.sum(),
 				expenses = (budget.expensesTemplate.elements + budget.budget.fixedExpenses).values.sum(),
 				savings = (budget.savingsTemplate.elements + budget.budget.savings).values.sum(),
 			),
